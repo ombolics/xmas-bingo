@@ -230,6 +230,15 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       return key;
     },
 
+    /** Új linket kér; a régi link és minden más eszköz belépése megszűnik. */
+    async resetLink(): Promise<string> {
+      await ensureSaved();
+      const current = account.current!;
+      const { key } = await api<{ key: string }>('POST', '/link/reset', {}, current.token);
+      if (account.current?.token === current.token) store({ ...account.current, linkKey: key });
+      return key;
+    },
+
     /** Rögtön létrehozza a mentést és a saját linket. Net nélkül az első pipa pótolja. */
     startSaving() {
       if (accountsEnabled) this.getLinkKey().catch(() => {});

@@ -61,11 +61,12 @@ export default function ReturnDialog({ ref, account, path }: Props) {
     setError('');
   };
 
-  const requestLink = async () => {
+  const requestLink = async (request: () => Promise<string>) => {
     setBusy(true);
     setError('');
     try {
-      setLink(saveLink(await account.getLinkKey()));
+      setLink(saveLink(await request()));
+      setCopied(false);
     } catch (problem) {
       setError((problem as Error).message);
     } finally {
@@ -114,6 +115,17 @@ export default function ReturnDialog({ ref, account, path }: Props) {
           <button type="button" className="wide" onClick={send}>
             {copied ? 'Kimásolva' : 'Küldés magamnak'}
           </button>
+          <button
+            type="button"
+            className="plain"
+            disabled={busy}
+            onClick={() => requestLink(() => account.resetLink())}
+          >
+            Rossz kézbe került? Kérek új linket
+          </button>
+          <p className="note">
+            Az új link után a régi nem működik, és a többi eszközön újra meg kell nyitnod a játékot.
+          </p>
         </div>
       ) : (
         <div className="sheet">
@@ -139,7 +151,12 @@ export default function ReturnDialog({ ref, account, path }: Props) {
             Ezen a telefonon elég újra megnyitnod az oldalt. A saját linkeddel máshonnan is visszatalálsz.
           </p>
           {errorText}
-          <button type="button" className="wide" disabled={busy} onClick={requestLink}>
+          <button
+            type="button"
+            className="wide"
+            disabled={busy}
+            onClick={() => requestLink(() => account.getLinkKey())}
+          >
             {busy ? 'Egy pillanat…' : 'Kérem a saját linkem'}
           </button>
         </div>

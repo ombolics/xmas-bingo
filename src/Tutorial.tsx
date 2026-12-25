@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import Carousel from './Carousel';
+import ShareClip from './ShareClip';
 
 const STORAGE_KEY = 'xmas-bingo:tutorial';
 
@@ -63,8 +64,8 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
     ),
   },
   {
-    title: 'Mutasd meg, hol tartasz',
-    text: 'Lent, az „Eredményem” sávon mindig eléred a témáidat és a karácsonyfádat, és kártyaként meg is oszthatod őket. A mentés magától megy, nézz vissza másnap is!',
+    title: 'Nézd, hogy nő a fád',
+    text: 'Minden pipa meggyújt egy díszt a karácsonyfádon. A mentés magától megy, nézz vissza másnap is!',
     scene: (
       <svg className="scene-chart" viewBox="0 0 300 110">
         <polygon className="ring" points="75,5 125,55 75,105 25,55" />
@@ -83,6 +84,11 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
         ))}
       </svg>
     ),
+  },
+  {
+    title: 'Oszd meg a kártyádat',
+    text: 'Koppints lent az „Eredményem” sávra, aztán a megosztás ikonra. Válassz egy kártyát, és már küldheted is.',
+    scene: <ShareClip />,
   },
 ];
 

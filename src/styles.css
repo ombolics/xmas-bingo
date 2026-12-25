@@ -906,26 +906,314 @@ button:disabled {
   }
 }
 
-.saved {
+.offline {
   position: fixed;
   right: 0;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(78px + env(safe-area-inset-bottom));
   left: 0;
   z-index: 2;
-  text-align: center;
-  pointer-events: none;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 8px 16px 7px;
+  border-radius: 99px;
+  background: #f0c9b4;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.saved span {
-  display: inline-block;
-  padding: 7px 16px 6px;
+.toast {
+  --from: -90px;
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 20px 10px 12px;
   border-radius: 99px;
   background: var(--pine);
   color: var(--cream);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgb(35 4 10 / 0.4);
-  animation: demo-appear 0.2s both;
+  box-shadow: 0 6px 20px rgb(35 4 10 / 0.45);
+  pointer-events: none;
+  animation: toast 2.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.toast.bottom {
+  --from: 60px;
+  top: auto;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  padding: 6px 16px 6px 8px;
+  font-size: 16px;
+}
+
+.toast svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--pine);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast.bottom svg {
+  width: 22px;
+  height: 22px;
+}
+
+.toast circle {
+  fill: var(--gold);
+  stroke: none;
+}
+
+.toast path {
+  stroke-dasharray: 1 2;
+  animation: draw 0.35s 0.25s ease-out both;
+}
+
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--from));
+  }
+  14%,
+  68% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sheet .plain {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  background: none;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sheet .note {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+.scene .win .tick {
+  animation: demo-tick-gold 2.6s 0.5s both;
+}
+
+.scene .win.second .tick {
+  animation-delay: 0.8s;
+}
+
+.scene .win.third .tick {
+  animation-delay: 1.1s;
+}
+
+@keyframes demo-tick-gold {
+  0%,
+  45% {
+    stroke: #2f7a60;
+  }
+  55%,
+  100% {
+    stroke: #dda52f;
+  }
+}
+
+/* Megosztás-klip: három beállítás egymás után, végtelenítve. */
+.clip {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.clip text {
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.clip .shot-1 {
+  transform-origin: 178px 148px;
+  animation: shot-1 7s ease-in-out infinite both;
+}
+
+.clip .shot-2 {
+  transform-origin: 190px 33px;
+  animation: shot-2 7s ease-in-out infinite both;
+}
+
+.clip .shot-3 {
+  animation: shot-3 7s ease-in-out infinite both;
+}
+
+.clip .tap {
+  fill: rgb(244 197 92 / 0.45);
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.clip .shot-1 .tap {
+  animation: tap-1 7s infinite both;
+}
+
+.clip .shot-2 .tap {
+  animation: tap-2 7s infinite both;
+}
+
+.clip .fan {
+  transform-origin: 150px 150px;
+}
+
+.clip .fan-1 {
+  animation: fan-1 7s infinite both;
+}
+
+.clip .fan-3 {
+  animation: fan-3 7s infinite both;
+}
+
+@keyframes shot-1 {
+  0%,
+  9% {
+    opacity: 1;
+    transform: none;
+  }
+  20%,
+  30% {
+    opacity: 1;
+    transform: translate(-28px, -58px) scale(2.3);
+  }
+  34%,
+  97% {
+    opacity: 0;
+    transform: translate(-28px, -58px) scale(2.3);
+  }
+  98% {
+    opacity: 0;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes tap-1 {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.7);
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes shot-2 {
+  0%,
+  31% {
+    opacity: 0;
+    transform: none;
+  }
+  35%,
+  42% {
+    opacity: 1;
+    transform: none;
+  }
+  51%,
+  60% {
+    opacity: 1;
+    transform: translate(-40px, 50px) scale(2.5);
+  }
+  64%,
+  100% {
+    opacity: 0;
+    transform: translate(-40px, 50px) scale(2.5);
+  }
+}
+
+@keyframes tap-2 {
+  0%,
+  51% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  56% {
+    opacity: 1;
+    transform: scale(0.7);
+  }
+  61%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes shot-3 {
+  0%,
+  61% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  67%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fan-1 {
+  0%,
+  66% {
+    transform: none;
+  }
+  74%,
+  100% {
+    transform: translate(-72px, 6px) rotate(-10deg);
+  }
+}
+
+@keyframes fan-3 {
+  0%,
+  66% {
+    transform: none;
+  }
+  74%,
+  100% {
+    transform: translate(72px, 6px) rotate(10deg);
+  }
 }
 
 /* Bemutató: a jelenetek maguktól mozognak, nincs bennük teendő. */
@@ -1108,7 +1396,8 @@ button:disabled {
 
   .cheer span,
   .pulse,
-  .saved span,
+  .toast,
+  .toast path,
   .swipe-hint span {
     animation: none;
   }

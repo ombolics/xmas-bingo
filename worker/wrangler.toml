@@ -1,5 +1,7 @@
 name = "xmas-bingo-api"
 main = "index.ts"
+workers_dev = true
+preview_urls = false
 compatibility_date = "2026-12-01"
 
 [vars]
@@ -18,3 +20,9 @@ database_id = "00000000-0000-0000-0000-000000000000"
 name = "LIMITER"
 namespace_id = "1001"
 simple = { limit = 200, period = 60 }
+
+# Új mentés létrehozása: egy család egy wifin kényelmesen belefér, a tömeges gyártás nem.
+[[ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }
