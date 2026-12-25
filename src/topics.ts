@@ -148,3 +148,5 @@ export const ITEM_TOPICS: Record<string, TopicId> = {
   'Valaki megsértődik, mert nem eszel a főztjéből': 'kaja',
   '12 órás kandalló végtelenítve a tévén': 'kepernyo',
 };
+
+export const topicOf = (text: string): TopicId => ITEM_TOPICS[text] ?? 'kaosz';

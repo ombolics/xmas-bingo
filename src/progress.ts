@@ -1,5 +1,5 @@
 import { CARD_SIZE, completedLines, toCards, type Cell } from './game';
-import { ITEM_TOPICS, TOPICS } from './topics';
+import { TOPICS, topicOf } from './topics';
 
 const LEVELS = [
   { from: 0, name: 'Kezdő angyalka' },
@@ -34,8 +34,6 @@ export interface Step {
   topic: number;
 }
 
-const topicOf = (text: string) => ITEM_TOPICS[text] ?? 'kaosz';
-
 /** A pipák sorrendben. Az időpont nélküli, régi pipák kimaradnak, mert a sorrendjük nem ismert. */
 function computePath(board: Cell[]): Step[] {
   return board
@@ -43,6 +41,16 @@ function computePath(board: Cell[]): Step[] {
       marked && at ? [{ text, at, topic: TOPICS.findIndex(topic => topic.id === topicOf(text)) }] : [],
     )
     .sort((a, b) => a.at - b.at);
+}
+
+/** Pipák száma naponta, a telefon saját ideje szerint. */
+export function computeDays(path: Step[]): { label: string; count: number }[] {
+  const days = new Map<string, number>();
+  for (const { at } of path) {
+    const label = new Date(at).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
+    days.set(label, (days.get(label) ?? 0) + 1);
+  }
+  return [...days].map(([label, count]) => ({ label, count }));
 }
 
 /** Időpont röviden, például „dec. 25. 14:05”. */
