@@ -11,6 +11,7 @@ import ShinyText from './react-bits/ShinyText';
 import ReturnDialog from './ReturnDialog';
 import { searchItems } from './search';
 import SheetHeader from './SheetHeader';
+import Toast from './Toast';
 import Tutorial, { tutorialSeen } from './Tutorial';
 
 /** Aki saját linkkel érkezik, már ismeri a játékot. */
@@ -27,7 +28,7 @@ export default function App() {
   const [related, setRelated] = useState<{ query: string; texts: string[] }>({ query: '', texts: [] });
   const [cheer, setCheer] = useState<{ id: number; text: string; detail?: string } | null>(null);
   const [notice, setNotice] = useState('');
-  const [justSaved, setJustSaved] = useState(false);
+  const [justSaved, setJustSaved] = useState(0);
   const [opened, setOpened] = useState<OpenedLink | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<ClickSparkHandle>(null);
@@ -88,12 +89,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => {
-    if (!account.uploads) return;
-    setJustSaved(true);
-    const timer = window.setTimeout(() => setJustSaved(false), 2000);
-    return () => clearTimeout(timer);
-  }, [account.uploads]);
+  useEffect(() => setJustSaved(account.uploads), [account.uploads]);
 
   // Saját link megnyitása, betöltéskor vagy már nyitott oldalon.
   useEffect(() => {
@@ -298,9 +294,13 @@ export default function App() {
         </span>
       </button>
 
-      <p className="saved" role="status">
-        {account.sync === 'offline' ? <span>Nincs kapcsolat, később mentjük</span> : justSaved && <span>✓ Mentve</span>}
-      </p>
+      <div role="status">
+        {account.sync === 'offline' ? (
+          <p className="offline">Nincs kapcsolat, később mentjük</p>
+        ) : (
+          justSaved > 0 && <Toast key={justSaved} place="bottom" text="Mentve" onDone={() => setJustSaved(0)} />
+        )}
+      </div>
 
       {cheer && (
         <div key={cheer.id} className="cheer" role="status">

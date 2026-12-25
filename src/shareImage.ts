@@ -1,5 +1,5 @@
 import { radarPoint, radarScale, type Progress } from './progress';
-import type { Theme } from './themes';
+import type { Style, Theme } from './themes';
 import { buildTree, starPoints, TREE } from './tree';
 
 const WIDTH = 1080; // 9:16, a telefonos történetek mérete
@@ -10,7 +10,7 @@ const TEXT = "'Sofia Sans Semi Condensed Variable', sans-serif";
 
 type Point = [number, number];
 
-function createPainter(ctx: CanvasRenderingContext2D, theme: Theme) {
+function createPainter(ctx: CanvasRenderingContext2D, { theme, pattern }: Style) {
   const write = (text: string, x: number, y: number, font: string, color = theme.ink, maxWidth = WIDTH - 120) => {
     ctx.fillStyle = color;
     let size = Number(/(\d+)px/.exec(font)![1]);
@@ -19,18 +19,39 @@ function createPainter(ctx: CanvasRenderingContext2D, theme: Theme) {
     ctx.fillText(text, x, y);
   };
 
-  /** Háttér hóval. A `quiet` sáv kimarad, mert a diagramokon a pelyhek adatpontnak látszanának. */
+  /** Háttér mintával. A `quiet` sáv kimarad, mert a diagramokon a pontok adatnak látszanának. */
   const background = (quiet: Point) => {
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = theme.snow;
-    for (let i = 0; i < 90; i++) {
-      const y = (i * 733) % HEIGHT;
-      if (y > quiet[0] && y < quiet[1]) continue;
-      ctx.globalAlpha = 0.1 + (i % 5) * 0.04;
-      ctx.beginPath();
-      ctx.arc((i * 397) % WIDTH, y, 3 + (i % 4) * 2, 0, Math.PI * 2);
-      ctx.fill();
+    if (pattern === 'csik') {
+      // Halvány, átlós cukorkacsíkok.
+      ctx.globalAlpha = 0.07;
+      for (let x = -HEIGHT; x < WIDTH; x += 130) {
+        ctx.beginPath();
+        ctx.moveTo(x, HEIGHT);
+        ctx.lineTo(x + HEIGHT, 0);
+        ctx.lineTo(x + HEIGHT + 60, 0);
+        ctx.lineTo(x + 60, HEIGHT);
+        ctx.fill();
+      }
+    } else {
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 397) % WIDTH;
+        const y = (i * 733) % HEIGHT;
+        if (y > quiet[0] && y < quiet[1]) continue;
+        const size = 3 + (i % 4) * 2;
+        ctx.globalAlpha = 0.12 + (i % 5) * 0.04;
+        ctx.beginPath();
+        if (pattern === 'csillag') starPoints(x, y, size * 2.2).forEach(point => ctx.lineTo(...point));
+        else if (pattern === 'ho') ctx.arc(x, y, size, 0, Math.PI * 2);
+        else {
+          ctx.fillStyle = [theme.snow, theme.accent, theme.line][i % 3];
+          ctx.globalAlpha = 0.4;
+          ctx.ellipse(x, y, size * 1.7, size * 0.7, i, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
@@ -248,8 +269,8 @@ export interface ShareCard {
   file: File;
 }
 
-/** Megosztható kártyák, mindegyik a saját színeivel. A mezők szövege szándékosan nem kerül rájuk. */
-export async function drawCards(progress: Progress, playerName: string, themes: Theme[]): Promise<ShareCard[]> {
+/** Megosztható kártyák, mindegyik a saját stílusában. A mezők szövege szándékosan nem kerül rájuk. */
+export async function drawCards(progress: Progress, playerName: string, styles: Style[]): Promise<ShareCard[]> {
   const sample = 'Árvíztűrő tükörfúrógép 0123';
   await Promise.all([`700 60px ${DISPLAY}`, `600 40px ${TEXT}`].map(font => document.fonts.load(font, sample)));
   const owner = playerName ? `${playerName} karácsonyi bingója` : 'Nagy karácsonyi bingó';
@@ -260,7 +281,7 @@ export async function drawCards(progress: Progress, playerName: string, themes: 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
     const ctx = canvas.getContext('2d')!;
-    draw(createPainter(ctx, themes[i]), themes[i], progress, owner);
+    draw(createPainter(ctx, styles[i]), styles[i].theme, progress, owner);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('A kép nem készült el.');
     cards.push({ id, label, file: new File([blob], `karacsonyi-bingo-${id}.png`, { type: 'image/png' }) });

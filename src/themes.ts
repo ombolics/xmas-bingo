@@ -96,10 +96,25 @@ export const THEMES: Theme[] = [
   },
 ];
 
-/** `count` különböző paletta, véletlen sorrendben. */
-export function pickThemes(count: number): Theme[] {
-  return THEMES.map(theme => ({ theme, key: Math.random() }))
+/** Háttérminták; a színektől függetlenül sorsolódnak. */
+export const PATTERNS = ['ho', 'csillag', 'csik', 'konfetti'] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
+export interface Style {
+  theme: Theme;
+  pattern: Pattern;
+}
+
+const shuffled = <T>(list: readonly T[]): T[] =>
+  list
+    .map(value => ({ value, key: Math.random() }))
     .sort((a, b) => a.key - b.key)
+    .map(({ value }) => value);
+
+/** `count` különböző stílus: más-más színek, és amíg lehet, más-más minta. */
+export function pickStyles(count: number): Style[] {
+  const patterns = shuffled(PATTERNS);
+  return shuffled(THEMES)
     .slice(0, count)
-    .map(({ theme }) => theme);
+    .map((theme, i) => ({ theme, pattern: patterns[i % patterns.length] }));
 }
