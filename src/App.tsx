@@ -302,7 +302,12 @@ export default function App() {
         </div>
       )}
 
-      <Tutorial ref={tutorialRef} open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
+      <Tutorial
+        ref={tutorialRef}
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        onFinish={() => account.startSaving()}
+      />
 
       <dialog
         ref={menuRef}

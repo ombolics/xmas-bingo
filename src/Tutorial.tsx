@@ -89,10 +89,12 @@ interface Props {
   ref: Ref<HTMLDialogElement>;
   open: boolean;
   onClose: () => void;
+  /** A végigjátszott bemutató után. */
+  onFinish: () => void;
 }
 
 /** Nem ugorható át, és a gomb csak az oldal animációja után enged tovább. */
-export default function Tutorial({ ref, open, onClose }: Props) {
+export default function Tutorial({ ref, open, onClose, onFinish }: Props) {
   const [index, setIndex] = useState(0);
   const [locked, setLocked] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -122,6 +124,7 @@ export default function Tutorial({ ref, open, onClose }: Props) {
       // Legfeljebb legközelebb is megjelenik.
     }
     dialog?.close();
+    onFinish();
   };
 
   return (

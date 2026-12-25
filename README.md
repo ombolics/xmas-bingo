@@ -23,7 +23,7 @@ A szintek és jelvények a `src/progress.ts` fájlban vannak, mindig a tábláb�
 
 ## Mentés és okos kereső (Cloudflare)
 
-A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, az első pipánál név nélkül is létrejön egy szerveres mentés. A saját linkkel (QR-kóddal) másik telefonon is folytatható a játék. A név + 4 jegyű kódos belépés a felületről kikerült, a szerver a korábbi mentések miatt még ismeri. A kereső a szerverrel jelentés alapján is talál.
+A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, a bemutató végén (vagy legkésőbb az első pipánál) magától létrejön egy szerveres mentés és a saját link. A saját linkkel (QR-kóddal) másik telefonon is folytatható a játék. A név + 4 jegyű kódos belépés a felületről kikerült, a szerver a korábbi mentések miatt még ismeri. A kereső a szerverrel jelentés alapján is talál.
 
 - `src/search.ts`: a böngészőben futó kereső (ragozás, elírás, rokon szavak a `src/keywords.ts`-ből).
 - `worker/`: Cloudflare Worker D1 adatbázissal és a Workers AI `bge-m3` modelljével.

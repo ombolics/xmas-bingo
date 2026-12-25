@@ -225,6 +225,11 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       return key;
     },
 
+    /** Rögtön létrehozza a mentést és a saját linket. Net nélkül az első pipa pótolja. */
+    startSaving() {
+      if (accountsEnabled) this.getLinkKey().catch(() => {});
+    },
+
     /** Megnyit egy saját linket. `null`, ha ez a telefon már ugyanazt a mentést használja. */
     async openLink(key: string): Promise<OpenedLink | null> {
       const opened = await api<OpenedLink>('POST', '/link/open', { key });
