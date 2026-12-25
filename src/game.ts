@@ -72,18 +72,23 @@ export function toCards(board: Cell[]): number[][] {
   return cards;
 }
 
-/** Egy kártya kész sorai és oszlopai. Csonka utolsó kártyán csak teljes sor számít. */
+/** Néhány mezős maradék nem kártya, csak ráadás. */
+export const isCard = (card: number[]) => card.length > COLUMNS;
+
+/** Egy kártya kész sorai és oszlopai. Csonka utolsó kártyán csak a teljes hosszú sor és oszlop számít. */
 export function completedLines(board: Cell[], card: number[]): number[][] {
   const lines: number[][] = [];
   for (let i = 0; i + COLUMNS <= card.length; i += COLUMNS) lines.push(card.slice(i, i + COLUMNS));
-  if (card.length === CARD_SIZE) {
-    for (let c = 0; c < COLUMNS; c++) lines.push(card.filter((_, i) => i % COLUMNS === c));
+  for (let c = 0; c < COLUMNS; c++) {
+    const column = card.filter((_, i) => i % COLUMNS === c);
+    if (column.length === CARD_SIZE / COLUMNS) lines.push(column);
   }
   return lines.filter(line => line.every(i => board[i].marked));
 }
 
 /** Átfogalmazott elemek: régi szöveg → új szöveg, hogy a pipa ne vesszen el. */
 const RENAMED: Record<string, string> = {
+  '„Nem kellett volna!” (De kellett.)': '„Jaj, nem kellett volna!”',
   'Még mindig ferde a csúcsdísz, ba****': 'Még mindig ferde a csúcsdísz, bazmeg',
 };
 
@@ -91,10 +96,13 @@ const RENAMED: Record<string, string> = {
 export function reconcile(saved: unknown): Cell[] {
   if (!Array.isArray(saved)) return emptyBoard();
   const marked = new Map<string, Cell>();
+  const present = new Set(saved.map(cell => cell?.text));
   for (const cell of saved) {
-    const text = RENAMED[cell?.text] ?? cell?.text;
-    if (cell?.marked === true)
-      marked.set(text, Number.isFinite(cell.at) ? { text, marked: true, at: cell.at } : { text, marked: true });
+    const renamed = RENAMED[cell?.text];
+    // Ha az új szöveg is benne van a mentésben, az a frissebb állapot.
+    if (cell?.marked !== true || present.has(renamed)) continue;
+    const text = renamed ?? cell.text;
+    marked.set(text, Number.isFinite(cell.at) ? { text, marked: true, at: cell.at } : { text, marked: true });
   }
   return emptyBoard().map(cell => marked.get(cell.text) ?? cell);
 }

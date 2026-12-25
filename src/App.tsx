@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
-import { applyMark, CARD_SIZE, completedLines, loadBoard, saveBoard, toCards } from './game';
+import { applyMark, completedLines, isCard, loadBoard, saveBoard, toCards } from './game';
 import Icon from './Icon';
 import { takeLinkKey } from './link';
 import { computeProgress } from './progress';
@@ -157,7 +157,7 @@ export default function App() {
     const card = toCards(next).find(indexes => indexes.includes(index))!;
     const fresh = completedLines(next, card).filter(line => line.includes(index));
     if (next.every(cell => cell.marked)) celebrate(card, 'Mind megvolt!', detail);
-    else if (card.length === CARD_SIZE && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!', detail);
+    else if (isCard(card) && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!', detail);
     else if (fresh.length) celebrate([...new Set(fresh.flat())], fresh.length > 1 ? 'Dupla bingó!' : 'Bingó!', detail);
     else if (levelUp) celebrate([index], 'Szintlépés!', after.levelName);
     else if (badge) celebrate([index], 'Új jelvény!', badge.name);
@@ -269,13 +269,9 @@ export default function App() {
             ) : (
               <div className="cards">
                 {cards.map(({ card, lines }, n) => (
-                  <section
-                    key={n}
-                    className={card.length === CARD_SIZE ? undefined : 'bonus'}
-                    aria-labelledby={`card-${n}`}
-                  >
+                  <section key={n} className={isCard(card) ? undefined : 'bonus'} aria-labelledby={`card-${n}`}>
                     <h2 id={`card-${n}`}>
-                      {card.length === CARD_SIZE ? `${n + 1}. kártya` : 'Ráadás'}
+                      {isCard(card) ? `${n + 1}. kártya` : 'Ráadás'}
                       {lines.length > 0 && <span>{lines.length} bingó</span>}
                     </h2>
                     <div className="grid">{card.map(renderCell)}</div>

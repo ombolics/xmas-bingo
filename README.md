@@ -1,10 +1,10 @@
 # Karácsonyi bingó
 
-Telefonra tervezett bingókártya az ünnepekre. Mind a 133 mező mindenkinél szerepel, 11 darab 3×4-es kártyán és egy ráadás mezőben, mindenkinél ugyanabban a sorrendben, a témák szerint egyenletesen elosztva. Egy kártyán egy teljes sor vagy oszlop a bingó. A pipák a böngészőben maradnak meg.
+Telefonra tervezett bingókártya az ünnepekre. Mind a 143 mező mindenkinél szerepel, 12 kártyán (3×4 mező, az utolsón 11), mindenkinél ugyanabban a sorrendben, a témák szerint egyenletesen elosztva. Egy kártyán egy teljes sor vagy oszlop a bingó. A pipák a böngészőben maradnak meg.
 
 ## Elemek szerkesztése
 
-Minden szöveg a [`src/items.ts`](src/items.ts) fájlban van. Ha a lista változik, a megmaradt elemek pipái megmaradnak. Ha a darabszám nem osztható 12-vel, a maradék a „Ráadás” részbe kerül.
+Minden szöveg a [`src/items.ts`](src/items.ts) fájlban van. Ha a lista változik, a megmaradt elemek pipái megmaradnak. Ha a darabszám nem osztható 12-vel, az utolsó kártya rövidebb lesz.
 
 ## Fejlesztés
 

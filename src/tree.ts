@@ -1,7 +1,7 @@
 import type { Progress } from './progress';
 
 /** A fa saját koordinátái; a képernyő és a letölthető kép is ezt nagyítja. */
-export const TREE = { width: 344, height: 372, trunk: 172, starY: 17, top: 66, tier: 84, column: 20, row: 17 };
+export const TREE = { width: 344, height: 372, trunk: 172, starY: 17, top: 66, tier: 84, row: 17 };
 
 /** Szintenként a bal és a jobb ág témája; lefelé egyre több mező, így lesz fenyő alakja. */
 const TIERS = [
@@ -48,16 +48,18 @@ export function buildTree({ topics, path }: Progress): { branches: Branch[]; nod
 
       // A régi pipák sorrendje nem ismert, de az időpontosaknál biztosan nem későbbiek.
       const lit = [...items].sort((a, b) => (order.get(a) ?? -1) - (order.get(b) ?? -1));
+      // A hosszú ág sűrűbb, hogy kiférjen.
+      const spacing = Math.min(20, 150 / Math.ceil(total / 3));
       for (let slot = 0; slot < total; slot++) {
         // Oszloponként egy dísz az ágon, belőle egy-egy hajtás fel és le.
-        const x = (column: number) => TREE.trunk + side * (column + 1) * TREE.column;
+        const x = (column: number) => TREE.trunk + side * (column + 1) * spacing;
         const column = Math.floor(slot / 3);
         const twig = slot % 3;
         const text = lit[slot];
         const step = text === undefined ? undefined : order.get(text);
         nodes.push({
           topic,
-          x: x(column) + (twig ? side * 6 : 0),
+          x: x(column) + (twig ? side * spacing * 0.3 : 0),
           y: y + [0, -TREE.row, TREE.row][twig],
           from: twig ? [x(column), y] : [column ? x(column - 1) : TREE.trunk, y],
           milestone: slot === Math.ceil(total / 2) - 1,

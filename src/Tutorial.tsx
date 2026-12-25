@@ -40,7 +40,7 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
     text: 'Egy kártyán egy teljes sor vagy oszlop már bingó. Közben szinteket és jelvényeket is szerzel.',
     scene: (
       <div className="grid">
-        <Demo text="Die Hard" className="play win" />
+        <Demo text="Clint Eastwood" className="play win" />
         <Demo text="Home office" className="play win second" />
         <Demo text="Langyi háttérzene" className="play win third" />
       </div>

@@ -1,4 +1,4 @@
-import { CARD_SIZE, completedLines, toCards, type Cell } from './game';
+import { completedLines, isCard, toCards, type Cell } from './game';
 import { TOPICS, topicOf } from './topics';
 
 const LEVELS = [
@@ -62,7 +62,7 @@ export function computeProgress(board: Cell[]) {
   const marked = board.filter(cell => cell.marked).length;
   const cards = toCards(board);
   const bingos = cards.reduce((sum, card) => sum + completedLines(board, card).length, 0);
-  const fullCards = cards.filter(card => card.length === CARD_SIZE && card.every(i => board[i].marked)).length;
+  const fullCards = cards.filter(card => isCard(card) && card.every(i => board[i].marked)).length;
 
   const starts = LEVELS.map(level => Math.min(level.from, board.length));
   const level = starts.findLastIndex(from => marked >= from);
