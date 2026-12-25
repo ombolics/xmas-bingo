@@ -716,72 +716,90 @@ button:disabled {
   padding-left: 18px;
 }
 
-.path {
-  margin: 20px 0;
+.tree {
+  margin: 22px 0;
 }
 
-.path svg {
+.sheet .tree > p {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.tree svg {
   display: block;
   width: 100%;
-  touch-action: pan-y;
+  border-radius: 14px;
+  background: var(--cranberry-deep);
   cursor: pointer;
 }
 
-.path text {
-  fill: var(--ink);
+.tree text {
+  fill: var(--cream);
   font: 600 12.5px var(--text);
 }
 
-.path .lane line {
-  stroke: #dcc7a0;
+.tree .trunk {
+  stroke: #4b9a7c;
+  stroke-width: 5;
+  stroke-linecap: round;
 }
 
-.path .lane.on line {
-  stroke: var(--pine);
+.tree .twig {
+  stroke: #4b9a7c;
+  stroke-width: 1.5;
 }
 
-.path .lane.on text {
-  font-weight: 800;
+.tree .twig.lit {
+  stroke: var(--gold);
+  stroke-width: 2.5;
 }
 
-.path polyline {
+.tree .bauble {
+  fill: var(--cranberry-deep);
+  stroke: #4b9a7c;
+  stroke-width: 1.5;
+  transition: fill 0.25s;
+}
+
+.tree .bauble.lit {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.tree .dim {
+  opacity: 0.35;
+}
+
+.tree .current {
   fill: none;
-  stroke: var(--pine);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.path circle {
-  fill: var(--pine);
-}
-
-.path .cursor {
-  stroke: var(--cranberry);
-  stroke-dasharray: 3 3;
-}
-
-.path .current {
-  fill: var(--cranberry);
   stroke: var(--cream);
   stroke-width: 2;
 }
 
-.path input {
-  display: block;
-  width: 100%;
-  height: 40px;
-  margin: 4px 0 0;
+.player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.player button {
+  min-width: 104px;
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.player input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
   accent-color: var(--cranberry);
 }
 
-.path .detail {
+.tree .detail {
   min-height: 82px;
-  margin-top: 4px;
-}
-
-.sheet .path .note {
-  margin: 8px 0 0;
-  font-size: 15px;
 }
 
 .tutorial:focus {
@@ -881,11 +899,14 @@ button:disabled {
   animation: demo-grow 0.8s 0.3s ease-out both;
 }
 
-.scene-chart .route {
-  stroke: var(--gold);
+.scene-chart .branch {
+  stroke: #4b9a7c;
   stroke-width: 3;
-  stroke-dasharray: 1 2;
-  animation: demo-tick 3.6s 0.7s infinite both;
+}
+
+.scene-chart circle {
+  fill: var(--gold);
+  animation: demo-appear 0.3s calc(0.6s + var(--i) * 0.25s) both;
 }
 
 .slide-text {

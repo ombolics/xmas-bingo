@@ -19,7 +19,7 @@ A `main` ágra kerülő módosításokat a GitHub Actions teszi ki GitHub Pagesr
 
 ## Szintek, témák, megosztható kép
 
-A szintek és jelvények a `src/progress.ts` fájlban vannak, mindig a táblából számolódnak. A mezők témái (a radar tengelyei) a `src/topics.ts` fájlban vannak. Az útvonal a pipák időpontjából (`at`) rajzolódik; a régebbi, időpont nélküli pipák kimaradnak belőle. Az első indításkor látható bemutató a `src/Tutorial.tsx`. A letölthető képet a `src/shareImage.ts` rajzolja a böngészőben.
+A szintek és jelvények a `src/progress.ts` fájlban vannak, mindig a táblából számolódnak. A mezők témái (a radar tengelyei) a `src/topics.ts` fájlban vannak. A karácsonyfa (`src/tree.ts`) a képességfa: témánként egy ág, amelyen a pipák az időpontjuk (`at`) sorrendjében gyújtják meg a díszeket. Az első indításkor látható bemutató a `src/Tutorial.tsx`. A letölthető képet a `src/shareImage.ts` rajzolja a böngészőben.
 
 ## Mentés és okos kereső (Cloudflare)
 

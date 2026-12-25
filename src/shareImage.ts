@@ -1,9 +1,11 @@
-import { formatTime, radarPoint, radarScale, type Progress } from './progress';
-import { TOPICS } from './topics';
+import { radarPoint, radarScale, type Progress } from './progress';
+import { buildTree, starPoints, TREE } from './tree';
 
-const WIDTH = 1080;
+const WIDTH = 1080; // 9:16, a telefonos történetek mérete
+const HEIGHT = 1920;
 const CREAM = '#fff6e3';
 const GOLD = '#f4c55c';
+const GREEN = '#4b9a7c';
 const DISPLAY = "'Grandstander Variable', sans-serif";
 const TEXT = "'Sofia Sans Semi Condensed Variable', sans-serif";
 
@@ -14,10 +16,6 @@ export async function drawResult(progress: Progress, playerName: string): Promis
 
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
-  // Az útvonallal együtt álló, 9:16-os kép lesz, a telefonos történetek mérete.
-  const { path } = progress;
-  const hasPath = path.length > 1;
-  const HEIGHT = hasPath ? 1920 : 1350;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d')!;
 
@@ -33,8 +31,7 @@ export async function drawResult(progress: Progress, playerName: string): Promis
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   // Hó, állandó mintával. A diagramok környéke kimarad, mert ott a pelyhek adatpontnak látszanának.
   for (let i = 0; i < 90; i++) {
-    if (Math.hypot(((i * 397) % WIDTH) - WIDTH / 2, ((i * 733) % HEIGHT) - 780) < 290) continue;
-    if (hasPath && (i * 733) % HEIGHT > 1210 && (i * 733) % HEIGHT < 1690) continue;
+    if ((i * 733) % HEIGHT > 400 && (i * 733) % HEIGHT < 1790) continue;
     ctx.fillStyle = `rgba(255, 241, 224, ${0.08 + (i % 5) * 0.03})`;
     ctx.beginPath();
     ctx.arc((i * 397) % WIDTH, (i * 733) % HEIGHT, 3 + (i % 4) * 2, 0, Math.PI * 2);
@@ -61,8 +58,8 @@ export async function drawResult(progress: Progress, playerName: string): Promis
 
   // Radar
   const { topics } = progress;
-  const cy = 780;
-  const radius = 255;
+  const cy = 700;
+  const radius = 170;
   const scale = radarScale(topics);
   const trace = (points: [number, number][]) => {
     ctx.beginPath();
@@ -98,56 +95,75 @@ export async function drawResult(progress: Progress, playerName: string): Promis
     const [x, y] = radarPoint(i, topics.length, radius + 30);
     const middle = Math.abs(x) < 5;
     ctx.textAlign = middle ? 'center' : x > 0 ? 'left' : 'right';
-    const top = cy + y + (middle ? (y < 0 ? -36 : 26) : 0);
+    const labelTop = cy + y + (middle ? (y < 0 ? -36 : 26) : 0);
     const room = middle ? 400 : cx - Math.abs(x) - 30;
-    write(topic.name, cx + x, top, `600 36px ${TEXT}`, CREAM, room);
-    write(`${topic.done}/${topic.total}`, cx + x, top + 38, `600 34px ${TEXT}`, '#f3d3c8', room);
+    write(topic.name, cx + x, labelTop, `600 36px ${TEXT}`, CREAM, room);
+    write(`${topic.done}/${topic.total}`, cx + x, labelTop + 38, `600 34px ${TEXT}`, '#f3d3c8', room);
   });
   ctx.textAlign = 'center';
 
-  if (hasPath) {
-    const left = 350;
-    const right = WIDTH - 80;
-    const top = 1235;
-    const lane = 52;
-    const x = (i: number) => left + (i / (path.length - 1)) * (right - left);
-    const y = (topic: number) => top + (topic + 0.5) * lane;
-    write(`Az útvonalam: ${path.length} pipa sorrendben`, cx, 1205, `700 40px ${DISPLAY}`);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255, 246, 227, 0.25)';
-    ctx.textAlign = 'right';
-    TOPICS.forEach((topic, i) => {
-      ctx.beginPath();
-      ctx.moveTo(left, y(i));
-      ctx.lineTo(right, y(i));
-      ctx.stroke();
-      write(topic.name, left - 28, y(i) + 11, `600 34px ${TEXT}`, CREAM, left - 90);
-    });
+  // Karácsonyfa
+  const sx = 2.75;
+  const sy = 2.1;
+  const left = cx - TREE.trunk * sx;
+  const top = 1003;
+  const place = ([x, y]: [number, number]): [number, number] => [left + x * sx, top + y * sy];
+  const line = (from: [number, number], to: [number, number], color: string, width: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
     ctx.beginPath();
-    path.forEach((step, i) => ctx[i ? 'lineTo' : 'moveTo'](x(i), y(step.topic)));
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = path.length > 60 ? 3 : 5;
+    ctx.moveTo(...place(from));
+    ctx.lineTo(...place(to));
     ctx.stroke();
-    ctx.fillStyle = GOLD;
-    path.forEach((step, i) => {
-      ctx.beginPath();
-      ctx.arc(x(i), y(step.topic), path.length > 60 ? 5 : 9, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    const axis = top + TOPICS.length * lane + 34;
-    ctx.textAlign = 'left';
-    write(formatTime(path[0].at), left, axis, `600 30px ${TEXT}`, '#f3d3c8', 320);
-    ctx.textAlign = 'right';
-    write(formatTime(path[path.length - 1].at), right, axis, `600 30px ${TEXT}`, '#f3d3c8', 320);
-    ctx.textAlign = 'center';
+  };
+  const star = (center: [number, number], size: number) => {
+    ctx.beginPath();
+    starPoints(...place(center), size).forEach(point => ctx.lineTo(...point));
+    ctx.closePath();
+  };
+  const { branches, nodes } = buildTree(progress);
+  ctx.lineCap = 'round';
+  line([TREE.trunk, TREE.starY], [TREE.trunk, TREE.height - 8], GREEN, 12);
+  // Az égő ágak kerülnek felülre.
+  for (const lit of [false, true]) {
+    for (const node of nodes.filter(n => (n.text !== undefined) === lit)) {
+      line(node.from, [node.x, node.y], lit ? GOLD : GREEN, lit ? 6 : 4);
+    }
   }
+  for (const node of nodes) {
+    const [x, y] = place([node.x, node.y]);
+    if (node.milestone) star([node.x, node.y], 27);
+    else {
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = node.text === undefined ? '#5c1020' : GOLD;
+    ctx.fill();
+    ctx.strokeStyle = node.text === undefined ? GREEN : GOLD;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    if (node.order) write(String(node.order), x, y + 7, `700 19px ${TEXT}`, '#3a1219', 30);
+  }
+  star([TREE.trunk, TREE.starY], 38);
+  const complete = progress.marked === progress.total;
+  ctx.fillStyle = complete ? GOLD : '#5c1020';
+  ctx.fill();
+  ctx.strokeStyle = complete ? GOLD : GREEN;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  for (const branch of branches) {
+    const [x, y] = place([branch.x, branch.y]);
+    ctx.textAlign = branch.side < 0 ? 'right' : 'left';
+    write(topics[branch.topic].name, x, y - 5, `600 32px ${TEXT}`, CREAM, 380);
+  }
+  ctx.textAlign = 'center';
 
   if (earned.length) {
     const shown = earned.slice(-4).map(badge => badge.name);
     const more = earned.length - shown.length;
-    write(shown.join('  ·  ') + (more ? `  ·  +${more}` : ''), cx, HEIGHT - 130, `700 40px ${DISPLAY}`, GOLD);
+    write(shown.join('  ·  ') + (more ? `  ·  +${more}` : ''), cx, HEIGHT - 95, `700 40px ${DISPLAY}`, GOLD);
   }
-  write(location.host + location.pathname.replace(/\/$/, ''), cx, HEIGHT - 55, `600 36px ${TEXT}`, '#f3d3c8');
+  write(location.host + location.pathname.replace(/\/$/, ''), cx, HEIGHT - 32, `600 36px ${TEXT}`, '#f3d3c8');
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('A kép nem készült el.'))), 'image/png'),

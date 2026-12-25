@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 
 const STORAGE_KEY = 'xmas-bingo:tutorial';
 
@@ -63,12 +63,23 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   },
   {
     title: 'Mutasd meg, hol tartasz',
-    text: 'Az „Eredményem” alatt látod a témáidat és az útvonaladat, és képet is készíthetsz belőlük. A mentés magától megy, a „Mentésem” gombbal másik telefonon is folytathatod.',
+    text: 'Az „Eredményem” alatt látod a témáidat és a karácsonyfádat, amin minden pipa meggyújt egy díszt. Képet is készíthetsz belőlük. A mentés magától megy, a „Mentésem” gombbal másik telefonon is folytathatod.',
     scene: (
       <svg className="scene-chart" viewBox="0 0 300 110">
         <polygon className="ring" points="75,5 125,55 75,105 25,55" />
         <polygon className="area" points="75,20 108,55 75,82 50,55" />
-        <polyline className="route" pathLength="1" points="165,85 190,30 215,60 240,20 265,75 285,40" />
+        <path className="branch" d="M225 8V104M225 32H200M225 32H250M225 58H185M225 58H265M225 84H170M225 84H280" />
+        {[
+          [225, 8],
+          [200, 32],
+          [265, 58],
+          [170, 84],
+          [250, 32],
+          [185, 58],
+          [280, 84],
+        ].map(([cx, cy], i) => (
+          <circle key={i} cx={cx} cy={cy} r="7" style={{ '--i': i } as CSSProperties} />
+        ))}
       </svg>
     ),
   },

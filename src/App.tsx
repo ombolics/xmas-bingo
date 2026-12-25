@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
 import AccountDialog from './AccountDialog';
 import { applyMark, CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards, type Cell } from './game';
@@ -39,7 +39,7 @@ export default function App() {
 
   const cards = toCards(board).map(card => ({ card, lines: completedLines(board, card) }));
   const winning = new Set(cards.flatMap(({ lines }) => lines.flat()));
-  const progress = computeProgress(board);
+  const progress = useMemo(() => computeProgress(board), [board]);
   const { bingos: bingoCount, marked: markedCount } = progress;
   const markedRef = useRef(markedCount);
   markedRef.current = markedCount;
