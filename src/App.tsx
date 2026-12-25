@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
 import AccountDialog from './AccountDialog';
-import { CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards, type Cell } from './game';
+import { applyMark, CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards, type Cell } from './game';
 import { takeLinkKey } from './link';
 import { computeProgress } from './progress';
 import ProgressDialog from './ProgressDialog';
@@ -9,6 +9,10 @@ import ClickSpark, { type ClickSparkHandle } from './react-bits/ClickSpark';
 import PixelSnow from './react-bits/PixelSnow';
 import ShinyText from './react-bits/ShinyText';
 import { searchItems } from './search';
+import Tutorial, { tutorialSeen } from './Tutorial';
+
+/** Aki saját linkkel érkezik, már ismeri a játékot. */
+const cameByLink = location.hash.startsWith('#k=');
 
 const SPARK_COLORS = ['#f4c55c', '#fff6e3', '#ff8f7d'];
 
@@ -29,13 +33,16 @@ export default function App() {
   const accountRef = useRef<HTMLDialogElement>(null);
   const progressRef = useRef<HTMLDialogElement>(null);
   const openedRef = useRef<HTMLDialogElement>(null);
+  const tutorialRef = useRef<HTMLDialogElement>(null);
   const timers = useRef<number[]>([]);
   const account = useAccount(board, setBoard);
 
   const cards = toCards(board).map(card => ({ card, lines: completedLines(board, card) }));
   const winning = new Set(cards.flatMap(({ lines }) => lines.flat()));
-  const progress = computeProgress(board);
+  const progress = useMemo(() => computeProgress(board), [board]);
   const { bingos: bingoCount, marked: markedCount } = progress;
+  const markedRef = useRef(markedCount);
+  markedRef.current = markedCount;
   const needle = query.trim();
   const hits = needle
     ? searchItems(
@@ -51,6 +58,12 @@ export default function App() {
 
   useEffect(() => saveBoard(board), [board]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    if (tutorialSeen() || cameByLink || markedRef.current) return;
+    tutorialRef.current?.showModal();
+    tutorialRef.current?.focus(); // ne az első gomb legyen kiemelve
+  }, []);
 
   useEffect(() => {
     if (needle.length < 3) return;
@@ -78,8 +91,6 @@ export default function App() {
   }, [notice]);
 
   // Saját link megnyitása, betöltéskor vagy már nyitott oldalon.
-  const markedRef = useRef(markedCount);
-  markedRef.current = markedCount;
   useEffect(() => {
     if (!accountsEnabled) return;
     const open = async () => {
@@ -137,9 +148,9 @@ export default function App() {
   };
 
   const toggle = (index: number) => {
-    const next = board.map((cell, i) => (i === index ? { ...cell, marked: !cell.marked } : cell));
+    const next = board.map((cell, i) => (i === index ? applyMark(cell, !cell.marked && Date.now()) : cell));
     setBoard(next);
-    account.recordMark(next[index].text, next[index].marked);
+    account.recordMark(next[index]);
     setUndo(null);
     if (!next[index].marked) return;
     const after = computeProgress(next);
@@ -307,7 +318,9 @@ export default function App() {
 
         {!needle && (
           <footer>
-            <p>Egy kártyán egy teljes sor vagy oszlop: bingó.</p>
+            <button type="button" className="ghost" onClick={() => tutorialRef.current?.showModal()}>
+              Hogyan működik?
+            </button>
             <button
               type="button"
               className="ghost"
@@ -338,6 +351,8 @@ export default function App() {
           )}
         </div>
       )}
+
+      <Tutorial ref={tutorialRef} />
 
       <ProgressDialog ref={progressRef} progress={progress} playerName={account.name ?? ''} />
 

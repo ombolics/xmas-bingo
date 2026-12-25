@@ -16,6 +16,8 @@ export interface TopicProgress {
   name: string;
   done: number;
   total: number;
+  /** A kipipált mezők szövege. */
+  items: string[];
 }
 
 export interface Badge {
@@ -24,6 +26,28 @@ export interface Badge {
   hint: string;
   earned: boolean;
 }
+
+export interface Step {
+  text: string;
+  at: number;
+  /** A téma sorszáma a TOPICS listában. */
+  topic: number;
+}
+
+const topicOf = (text: string) => ITEM_TOPICS[text] ?? 'kaosz';
+
+/** A pipák sorrendben. Az időpont nélküli, régi pipák kimaradnak, mert a sorrendjük nem ismert. */
+function computePath(board: Cell[]): Step[] {
+  return board
+    .flatMap(({ text, marked, at }) =>
+      marked && at ? [{ text, at, topic: TOPICS.findIndex(topic => topic.id === topicOf(text)) }] : [],
+    )
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Időpont röviden, például „dec. 25. 14:05”. */
+export const formatTime = (at: number) =>
+  new Date(at).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Minden a táblából számolódik, ezért a mentéssel együtt magától szinkronban van. */
 export function computeProgress(board: Cell[]) {
@@ -38,8 +62,9 @@ export function computeProgress(board: Cell[]) {
   const ratio = next ? (marked - starts[level]) / (starts[level + 1] - starts[level]) : 1;
 
   const topics: TopicProgress[] = TOPICS.map(({ id, name }) => {
-    const cells = board.filter(cell => (ITEM_TOPICS[cell.text] ?? 'kaosz') === id);
-    return { id, name, done: cells.filter(cell => cell.marked).length, total: cells.length };
+    const cells = board.filter(cell => topicOf(cell.text) === id);
+    const items = cells.filter(cell => cell.marked).map(cell => cell.text);
+    return { id, name, done: items.length, total: cells.length, items };
   });
 
   const badges: Badge[] = [
@@ -55,7 +80,18 @@ export function computeProgress(board: Cell[]) {
     })),
   ];
 
-  return { marked, total: board.length, bingos, level, levelName: LEVELS[level].name, next, ratio, topics, badges };
+  return {
+    marked,
+    total: board.length,
+    bingos,
+    level,
+    levelName: LEVELS[level].name,
+    next,
+    ratio,
+    topics,
+    badges,
+    path: computePath(board),
+  };
 }
 
 export type Progress = ReturnType<typeof computeProgress>;

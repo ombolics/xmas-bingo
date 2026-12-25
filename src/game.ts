@@ -3,6 +3,19 @@ import { ITEMS } from './items';
 export interface Cell {
   text: string;
   marked: boolean;
+  /** Mikor pipálták ki (ms). Régebbi pipáknál hiányzik. */
+  at?: number;
+}
+
+/** Egy pipa változása: időpont, ha kipipálták, `false`, ha levették. A `true` régi, időpont nélküli pipa. */
+export type Mark = number | boolean;
+
+export const markOf = (cell: Cell): Mark => cell.marked && (cell.at ?? true);
+
+export function applyMark(cell: Cell, mark: Mark): Cell {
+  if (mark === false) return { text: cell.text, marked: false };
+  if (mark === true) return { ...cell, marked: true };
+  return { text: cell.text, marked: true, at: mark };
 }
 
 export const COLUMNS = 3;
@@ -50,7 +63,10 @@ export function reconcile(saved: unknown): Cell[] {
   const known = new Map<string, Cell>();
   for (const cell of saved) {
     const text = RENAMED[cell?.text] ?? cell?.text;
-    if (ITEMS.includes(text)) known.set(text, { text, marked: cell.marked === true });
+    if (ITEMS.includes(text)) {
+      const marked = cell.marked === true;
+      known.set(text, marked && Number.isFinite(cell.at) ? { text, marked, at: cell.at } : { text, marked });
+    }
   }
   return [...known.values(), ...fresh.filter(cell => !known.has(cell.text))];
 }

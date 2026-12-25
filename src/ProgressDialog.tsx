@@ -2,6 +2,7 @@ import { useEffect, useState, type Ref } from 'react';
 import type { Progress } from './progress';
 import Radar from './Radar';
 import { drawResult } from './shareImage';
+import SkillTree from './SkillTree';
 
 interface Props {
   ref: Ref<HTMLDialogElement>;
@@ -28,6 +29,7 @@ export default function ProgressDialog({ ref, progress, playerName }: Props) {
 
   const canShare = image !== null && !!navigator.canShare?.({ files: [image.file] });
   const { badges, next, topics } = progress;
+  const [topic, setTopic] = useState<number | null>(null);
 
   return (
     <dialog
@@ -83,7 +85,8 @@ export default function ProgressDialog({ ref, progress, playerName }: Props) {
                 {error}
               </p>
             )}
-            <Radar topics={topics} />
+            <Radar topics={topics} selected={topic} onSelect={setTopic} />
+            <SkillTree progress={progress} highlight={topic} />
             <h3>
               Jelvények ({badges.filter(badge => badge.earned).length}/{badges.length})
             </h3>
