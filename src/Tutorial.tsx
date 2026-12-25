@@ -1,5 +1,8 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import Carousel from './Carousel';
+import { CARD_SIZE } from './game';
+import { ITEMS } from './items';
+import PickClip from './PickClip';
 import ShareClip from './ShareClip';
 
 const STORAGE_KEY = 'xmas-bingo:tutorial';
@@ -11,6 +14,8 @@ export function tutorialSeen() {
     return true; // Ha nem tudjuk megjegyezni, ne ugorjon fel minden alkalommal.
   }
 }
+
+const CARD_COUNT = Math.ceil(ITEMS.length / CARD_SIZE);
 
 const Tick = () => (
   <svg className="tick" viewBox="0 0 24 24">
@@ -27,15 +32,9 @@ const Demo = ({ text, className = '' }: { text: string; className?: string }) =>
 
 const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   {
-    title: 'Pipáld ki, ami megtörtént',
-    text: 'Elhangzott vagy megtörtént valami a mezők közül? Koppints rá. Ha tévedtél, még egy koppintás leveszi.',
-    scene: (
-      <div className="grid">
-        <Demo text="Szóvicc" />
-        <Demo text="Megrepedt a bejgli" className="play" />
-        <Demo text="Jól keresel?" />
-      </div>
-    ),
+    title: 'Pipálj bármelyik kártyán',
+    text: `Mind a ${CARD_COUNT} kártya a tiéd. Ha elhangzott vagy megtörtént valami, koppints rá, bárhol is van. Nem kell sorban haladnod, és még egy koppintás leveszi a pipát.`,
+    scene: <PickClip />,
   },
   {
     title: 'Gyűjts bingót',
@@ -87,7 +86,7 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   },
   {
     title: 'Oszd meg a kártyádat',
-    text: 'Koppints lent az „Eredményem” sávra, aztán a megosztás ikonra. Válassz egy kártyát, és már küldheted is.',
+    text: 'Koppints lent az „Eredményem” gombra, aztán a megosztás ikonra. Válassz egy kártyát, és már küldheted is.',
     scene: <ShareClip />,
   },
 ];

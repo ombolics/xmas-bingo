@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
 import { applyMark, completedLines, isCard, loadBoard, saveBoard, toCards } from './game';
 import Icon from './Icon';
+import InAppNotice from './InAppNotice';
 import { takeLinkKey } from './link';
 import { computeProgress } from './progress';
 import ProgressDialog from './ProgressDialog';
 import ClickSpark, { type ClickSparkHandle } from './react-bits/ClickSpark';
 import PixelSnow from './react-bits/PixelSnow';
 import ShinyText from './react-bits/ShinyText';
+import ResultButton from './ResultButton';
 import ReturnDialog from './ReturnDialog';
 import { searchItems } from './search';
 import SheetHeader from './SheetHeader';
@@ -245,6 +247,14 @@ export default function App() {
       </header>
 
       <main>
+        {!needle && markedCount === 0 && (
+          <p className="start-hint">
+            Bármelyik kártyán kipipálhatod, ami megtörtént. Görgess, {cards.length} kártya van!
+          </p>
+        )}
+        {!needle && markedCount > 0 && accountsEnabled && (
+          <InAppNotice getLinkKey={() => account.getLinkKey()} onFallback={() => returnRef.current?.showModal()} />
+        )}
         <ClickSpark
           ref={sparkRef}
           sparkColor={SPARK_COLORS}
@@ -286,13 +296,7 @@ export default function App() {
         </ClickSpark>
       </main>
 
-      <button type="button" className="level" onClick={() => progressRef.current?.showModal()}>
-        <span className="level-name">{progress.levelName}</span>
-        <span className="level-more">Eredményem</span>
-        <span className="meter" aria-hidden="true">
-          <span style={{ width: `${progress.ratio * 100}%` }} />
-        </span>
-      </button>
+      <ResultButton progress={progress} onClick={() => progressRef.current?.showModal()} />
 
       <div role="status">
         {account.sync === 'offline' ? (

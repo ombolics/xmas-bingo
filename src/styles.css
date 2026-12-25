@@ -163,7 +163,7 @@ main {
   position: relative;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 14px max(10px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom))
+  padding: 14px max(10px, env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom))
     max(10px, env(safe-area-inset-left));
 }
 
@@ -381,48 +381,6 @@ button:disabled {
   color: var(--cream);
 }
 
-.level {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 7px 12px;
-  padding: 12px max(16px, calc(50% - 530px)) calc(14px + env(safe-area-inset-bottom));
-  background: var(--cranberry-deep);
-  box-shadow: 0 -6px 14px rgb(35 4 10 / 0.35);
-  text-align: left;
-}
-
-.level-name {
-  font: 700 18px/1.2 var(--display);
-}
-
-.level-more {
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.meter {
-  grid-column: 1 / -1;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: rgb(255 246 227 / 0.18);
-}
-
-.meter span {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--gold);
-  transition: width 0.4s ease-out;
-}
-
 .tall {
   max-height: calc(100dvh - 20px);
   overflow-y: auto;
@@ -549,7 +507,7 @@ button:disabled {
 .snackbar {
   position: fixed;
   right: 10px;
-  bottom: calc(78px + env(safe-area-inset-bottom));
+  bottom: calc(94px + env(safe-area-inset-bottom));
   left: 10px;
   z-index: 3;
   display: flex;
@@ -909,7 +867,7 @@ button:disabled {
 .offline {
   position: fixed;
   right: 0;
-  bottom: calc(78px + env(safe-area-inset-bottom));
+  bottom: calc(94px + env(safe-area-inset-bottom));
   left: 0;
   z-index: 2;
   width: fit-content;
@@ -948,7 +906,7 @@ button:disabled {
 .toast.bottom {
   --from: 60px;
   top: auto;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(94px + env(safe-area-inset-bottom));
   padding: 6px 16px 6px 8px;
   font-size: 16px;
 }
@@ -1213,6 +1171,347 @@ button:disabled {
   74%,
   100% {
     transform: translate(72px, 6px) rotate(10deg);
+  }
+}
+
+/* Az eredménygomb a kártyák fölött lebeg; mögötte elsötétül a lista széle. */
+.dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 26px 14px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--cranberry) 55%);
+  pointer-events: none;
+}
+
+.dock .level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 7px 14px 7px 9px;
+  font-family: var(--text);
+  text-align: left;
+  pointer-events: auto;
+}
+
+.dock .level:active {
+  transform: scale(0.97);
+}
+
+.dock .ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font: 700 17px/1 var(--display);
+}
+
+.dock .ring svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: rgb(58 18 25 / 0.2);
+  stroke-width: 4;
+  transform: rotate(-90deg);
+}
+
+.dock .ring .done {
+  stroke: var(--cranberry);
+  transition: stroke-dasharray 0.4s ease-out;
+}
+
+.level-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.level-text strong,
+.level-text span {
+  display: block;
+}
+
+.level-text strong {
+  font: 700 19px/1.15 var(--display);
+}
+
+.level-text span {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dock .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.start-hint {
+  margin: 0 4px 14px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.in-app {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 4px;
+  max-width: 560px;
+  margin-bottom: 18px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.in-app .wide {
+  grid-column: 1 / -1;
+  min-height: 46px;
+}
+
+.pick-list {
+  animation: pick-scroll 7.5s ease-in-out infinite both;
+}
+
+.clip .pick-tick {
+  fill: none;
+  stroke: #2f7a60;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+}
+
+.clip .pick-tap {
+  fill: rgb(244 197 92 / 0.45);
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pick-1 rect {
+  animation: pick-fill-1 7.5s infinite both;
+}
+
+.pick-1 .pick-text {
+  animation: pick-ink-1 7.5s infinite both;
+}
+
+.pick-1 .pick-tick {
+  animation: pick-draw-1 7.5s infinite both;
+}
+
+.pick-1 .pick-tap {
+  animation: pick-tap-1 7.5s infinite both;
+}
+
+@keyframes pick-fill-1 {
+  0%,
+  12% {
+    fill: #fff6e3;
+  }
+  15%,
+  100% {
+    fill: #14513d;
+  }
+}
+
+@keyframes pick-ink-1 {
+  0%,
+  12% {
+    fill: #3a1219;
+  }
+  15%,
+  100% {
+    fill: #fff6e3;
+  }
+}
+
+@keyframes pick-draw-1 {
+  0%,
+  12% {
+    stroke-dashoffset: 1.2;
+  }
+  17%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pick-tap-1 {
+  0%,
+  7% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  17%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.pick-2 rect {
+  animation: pick-fill-2 7.5s infinite both;
+}
+
+.pick-2 .pick-text {
+  animation: pick-ink-2 7.5s infinite both;
+}
+
+.pick-2 .pick-tick {
+  animation: pick-draw-2 7.5s infinite both;
+}
+
+.pick-2 .pick-tap {
+  animation: pick-tap-2 7.5s infinite both;
+}
+
+@keyframes pick-fill-2 {
+  0%,
+  43% {
+    fill: #fff6e3;
+  }
+  46%,
+  100% {
+    fill: #14513d;
+  }
+}
+
+@keyframes pick-ink-2 {
+  0%,
+  43% {
+    fill: #3a1219;
+  }
+  46%,
+  100% {
+    fill: #fff6e3;
+  }
+}
+
+@keyframes pick-draw-2 {
+  0%,
+  43% {
+    stroke-dashoffset: 1.2;
+  }
+  48%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pick-tap-2 {
+  0%,
+  38% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  43% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.pick-3 rect {
+  animation: pick-fill-3 7.5s infinite both;
+}
+
+.pick-3 .pick-text {
+  animation: pick-ink-3 7.5s infinite both;
+}
+
+.pick-3 .pick-tick {
+  animation: pick-draw-3 7.5s infinite both;
+}
+
+.pick-3 .pick-tap {
+  animation: pick-tap-3 7.5s infinite both;
+}
+
+@keyframes pick-fill-3 {
+  0%,
+  74% {
+    fill: #fff6e3;
+  }
+  77%,
+  100% {
+    fill: #14513d;
+  }
+}
+
+@keyframes pick-ink-3 {
+  0%,
+  74% {
+    fill: #3a1219;
+  }
+  77%,
+  100% {
+    fill: #fff6e3;
+  }
+}
+
+@keyframes pick-draw-3 {
+  0%,
+  74% {
+    stroke-dashoffset: 1.2;
+  }
+  79%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pick-tap-3 {
+  0%,
+  69% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  79%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes pick-scroll {
+  0%,
+  20% {
+    transform: none;
+  }
+  33%,
+  51% {
+    transform: translateY(-225px);
+  }
+  64%,
+  96% {
+    transform: translateY(-75px);
+  }
+  100% {
+    transform: translateY(-75px);
   }
 }
 
