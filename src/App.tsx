@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { accountsEnabled, semanticSearch, useAccount } from './account';
+import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
 import AccountDialog from './AccountDialog';
-import { CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards } from './game';
+import { CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards, type Cell } from './game';
+import { takeLinkKey } from './link';
+import { computeProgress } from './progress';
+import ProgressDialog from './ProgressDialog';
 import ClickSpark, { type ClickSparkHandle } from './react-bits/ClickSpark';
 import PixelSnow from './react-bits/PixelSnow';
 import ShinyText from './react-bits/ShinyText';
@@ -16,18 +19,23 @@ export default function App() {
   const [board, setBoard] = useState(loadBoard);
   const [query, setQuery] = useState('');
   const [related, setRelated] = useState<{ query: string; texts: string[] }>({ query: '', texts: [] });
-  const [cheer, setCheer] = useState<{ id: number; text: string } | null>(null);
+  const [cheer, setCheer] = useState<{ id: number; text: string; detail?: string } | null>(null);
+  const [undo, setUndo] = useState<Cell[] | null>(null);
+  const [notice, setNotice] = useState('');
+  const [opened, setOpened] = useState<OpenedLink | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<ClickSparkHandle>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const accountRef = useRef<HTMLDialogElement>(null);
+  const progressRef = useRef<HTMLDialogElement>(null);
+  const openedRef = useRef<HTMLDialogElement>(null);
   const timers = useRef<number[]>([]);
   const account = useAccount(board, setBoard);
 
   const cards = toCards(board).map(card => ({ card, lines: completedLines(board, card) }));
   const winning = new Set(cards.flatMap(({ lines }) => lines.flat()));
-  const bingoCount = cards.reduce((sum, { lines }) => sum + lines.length, 0);
-  const markedCount = board.filter(cell => cell.marked).length;
+  const progress = computeProgress(board);
+  const { bingos: bingoCount, marked: markedCount } = progress;
   const needle = query.trim();
   const hits = needle
     ? searchItems(
@@ -57,15 +65,59 @@ export default function App() {
     };
   }, [needle]);
 
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 15000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Saját link megnyitása, betöltéskor vagy már nyitott oldalon.
+  const markedRef = useRef(markedCount);
+  markedRef.current = markedCount;
+  useEffect(() => {
+    if (!accountsEnabled) return;
+    const open = async () => {
+      const key = takeLinkKey();
+      if (!key) return;
+      try {
+        const result = await account.openLink(key);
+        if (result && markedRef.current > 0) {
+          setOpened(result);
+          openedRef.current?.showModal();
+          return;
+        }
+        if (result) account.switchTo(result, false);
+        setNotice('Megvan a mentésed, folytathatod!');
+      } catch (problem) {
+        setNotice((problem as Error).message);
+      }
+    };
+    void open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
+
+  const takeOpened = (keepMarks: boolean) => {
+    openedRef.current?.close();
+    if (opened) account.switchTo(opened, keepMarks);
+    setOpened(null);
+  };
+
   const stopCheering = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setCheer(null);
   };
 
-  const celebrate = (indexes: number[], text: string) => {
+  const celebrate = (indexes: number[], text: string, detail?: string) => {
     stopCheering();
-    setCheer({ id: Date.now(), text });
+    setCheer({ id: Date.now(), text, detail });
     navigator.vibrate?.([40, 60, 40, 60, 120]);
     indexes.forEach((index, step) => {
       timers.current.push(
@@ -81,28 +133,43 @@ export default function App() {
         ),
       );
     });
-    timers.current.push(window.setTimeout(() => setCheer(null), 2200));
+    timers.current.push(window.setTimeout(() => setCheer(null), detail ? 3000 : 2200));
   };
 
   const toggle = (index: number) => {
     const next = board.map((cell, i) => (i === index ? { ...cell, marked: !cell.marked } : cell));
     setBoard(next);
     account.recordMark(next[index].text, next[index].marked);
+    setUndo(null);
     if (!next[index].marked) return;
+    const after = computeProgress(next);
+    const badge = after.badges.find((item, i) => item.earned && !progress.badges[i].earned);
+    const levelUp = after.level > progress.level;
+    const detail = levelUp ? `Új szint: ${after.levelName}` : badge && `Új jelvény: ${badge.name}`;
     const card = toCards(next).find(indexes => indexes.includes(index))!;
     const fresh = completedLines(next, card).filter(line => line.includes(index));
-    if (next.every(cell => cell.marked)) celebrate(card, 'Mind megvolt!');
-    else if (card.length === CARD_SIZE && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!');
-    else if (fresh.length) celebrate([...new Set(fresh.flat())], fresh.length > 1 ? 'Dupla bingó!' : 'Bingó!');
+    if (next.every(cell => cell.marked)) celebrate(card, 'Mind megvolt!', detail);
+    else if (card.length === CARD_SIZE && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!', detail);
+    else if (fresh.length) celebrate([...new Set(fresh.flat())], fresh.length > 1 ? 'Dupla bingó!' : 'Bingó!', detail);
+    else if (levelUp) celebrate([index], 'Szintlépés!', after.levelName);
+    else if (badge) celebrate([index], 'Új jelvény!', badge.name);
     else navigator.vibrate?.(12);
   };
 
   const reshuffle = () => {
     dialogRef.current?.close();
     stopCheering();
+    if (markedCount) setUndo(board);
     setBoard(shuffleBoard());
-    account.recordShuffle();
+    account.recordBoard();
     window.scrollTo({ top: 0 });
+  };
+
+  const undoShuffle = () => {
+    if (!undo) return;
+    setBoard(undo);
+    setUndo(null);
+    account.recordBoard();
   };
 
   const renderCell = (i: number) => (
@@ -174,17 +241,26 @@ export default function App() {
           {accountsEnabled && (
             <button
               type="button"
-              className={account.sync === 'offline' && account.name ? 'account unsaved' : 'account'}
+              className={account.sync === 'offline' ? 'account unsaved' : 'account'}
               aria-label={account.name ? `Játékos: ${account.name}` : undefined}
               onClick={() => accountRef.current?.showModal()}
             >
-              {account.name ?? 'Belépés'}
+              {account.name ?? 'Mentésem'}
             </button>
           )}
         </div>
       </header>
 
       <main>
+        {!needle && (
+          <button type="button" className="level" onClick={() => progressRef.current?.showModal()}>
+            <span className="level-name">{progress.levelName}</span>
+            <span className="level-more">Eredményem</span>
+            <span className="meter" aria-hidden="true">
+              <span style={{ width: `${progress.ratio * 100}%` }} />
+            </span>
+          </button>
+        )}
         <ClickSpark
           ref={sparkRef}
           sparkColor={SPARK_COLORS}
@@ -245,8 +321,44 @@ export default function App() {
 
       {cheer && (
         <div key={cheer.id} className="cheer" role="status">
-          <span>{cheer.text}</span>
+          <div>
+            <span>{cheer.text}</span>
+            {cheer.detail && <small>{cheer.detail}</small>}
+          </div>
         </div>
+      )}
+
+      {(undo || notice) && (
+        <div className="snackbar" role="status">
+          {undo ? 'Újrakeverve.' : notice}
+          {undo && (
+            <button type="button" onClick={undoShuffle}>
+              Visszavonás
+            </button>
+          )}
+        </div>
+      )}
+
+      <ProgressDialog ref={progressRef} progress={progress} playerName={account.name ?? ''} />
+
+      {accountsEnabled && (
+        <dialog ref={openedRef} aria-labelledby="opened-title" onClose={() => setOpened(null)}>
+          <div className="sheet">
+            <h2 id="opened-title">Megvan a mentésed</h2>
+            <p>
+              Ezen a telefonon már van {markedCount} pipa. Hozzáadjuk a megnyitott mentéshez, vagy csak a mentés
+              maradjon?
+            </p>
+            <div className="choices">
+              <button type="button" className="quiet" onClick={() => takeOpened(false)}>
+                Csak a mentés
+              </button>
+              <button type="button" className="primary" onClick={() => takeOpened(true)}>
+                Hozzáadom
+              </button>
+            </div>
+          </div>
+        </dialog>
       )}
 
       {accountsEnabled && <AccountDialog ref={accountRef} account={account} markedCount={markedCount} />}
@@ -258,7 +370,7 @@ export default function App() {
       >
         <div className="sheet">
           <h2 id="confirm-title">Újrakeverjük?</h2>
-          <p>Minden pipád törlődik, és a mezők új helyre kerülnek.</p>
+          <p>Minden pipád törlődik, és a mezők új helyre kerülnek. Utána 15 másodpercig még visszavonhatod.</p>
           <div className="choices">
             <button type="button" className="quiet" onClick={() => dialogRef.current?.close()}>
               Mégse
