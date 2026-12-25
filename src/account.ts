@@ -87,6 +87,8 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
   const account = useRef<Account | null>(null);
   const [saved, setSaved] = useState<Account | null>(() => (account.current = loadAccount()));
   const [sync, setSync] = useState<SyncState>('saved');
+  /** Minden sikeres feltöltésnél nő; ebből tudja a felület, mikor jelezzen vissza. */
+  const [uploads, setUploads] = useState(0);
   const boardRef = useRef(board);
   boardRef.current = board;
   const running = useRef<Promise<void> | null>(null);
@@ -134,6 +136,7 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
         };
         store(next);
         if (!next.replace) adopt(remote.board, left);
+        if (replace || Object.keys(marks).length) setUploads(count => count + 1);
         if (!hasPending(next)) return setSync('saved');
       } catch (error) {
         // Lejárt belépés: a tábla a telefonon megmarad, csak újra be kell lépni.
@@ -163,6 +166,7 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       const changed = boardRef.current !== sent;
       store({ id, name, token, marks: {}, replace: changed ? Date.now() : 0 });
       setSync('saved');
+      setUploads(count => count + 1);
       if (changed) void flush();
     })().finally(() => (creating.current = null));
     return creating.current;
@@ -208,6 +212,7 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
     isSaved: saved !== null,
     name: saved?.name || null,
     sync,
+    uploads,
 
     recordMark(cell: Cell) {
       const current = account.current;
