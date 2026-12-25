@@ -13,6 +13,8 @@ interface Env {
 interface Cell {
   text: string;
   marked: boolean;
+  /** Mikor pipálták ki (ms). */
+  at?: number;
 }
 
 class HttpError extends Error {
@@ -62,7 +64,12 @@ function parseBoard(value: any): Cell[] {
   ) {
     throw new HttpError(400, 'Hibás tábla.');
   }
-  return value.map(c => ({ text: c.text, marked: c.marked }));
+  const latest = Date.now() + 24 * 60 * 60 * 1000; // a telefon órája siethet
+  return value.map(c =>
+    c.marked && Number.isInteger(c.at) && c.at > 0 && c.at < latest
+      ? { text: c.text, marked: true, at: c.at }
+      : { text: c.text, marked: c.marked },
+  );
 }
 
 /** Név nélküli mentés azonosítója. Név sosem kezdődhet szóközzel, így nem ütközhetnek. */
@@ -211,12 +218,19 @@ async function changeBoard(env: Env, nameKey: string, change: (board: Cell[]) =>
 
 function applyMarks(board: Cell[], marks: any): Cell[] {
   if (typeof marks !== 'object' || marks === null) throw new HttpError(400, 'Hibás pipák.');
+  // Az érték időpont, ha kipipálták, `false`, ha levették; a `true` régebbi klienstől jön.
+  const apply = (cell: { text: string; marked?: boolean; at?: number }): any => {
+    const mark = marks[cell.text];
+    if (typeof mark === 'number') return { text: cell.text, marked: true, at: mark };
+    if (mark === true) return cell.marked ? cell : { text: cell.text, marked: true, at: Date.now() };
+    return { text: cell.text, marked: mark };
+  };
   const known = new Set(board.map(cell => cell.text));
   // Új elem, amit a mentett tábla még nem ismer.
   const added = Object.keys(marks).filter(text => !known.has(text));
   return parseBoard([
-    ...board.map(cell => (Object.hasOwn(marks, cell.text) ? { ...cell, marked: marks[cell.text] } : cell)),
-    ...added.map(text => ({ text, marked: marks[text] })),
+    ...board.map(cell => (Object.hasOwn(marks, cell.text) ? apply(cell) : cell)),
+    ...added.map(text => apply({ text })),
   ]);
 }
 

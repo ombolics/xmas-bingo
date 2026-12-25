@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { reconcile, shuffleBoard, type Cell } from './game';
+import { applyMark, markOf, reconcile, shuffleBoard, type Cell, type Mark } from './game';
 
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const STORAGE_KEY = 'xmas-bingo:account';
@@ -16,7 +16,7 @@ interface Account {
   /** A saját link kulcsa, ha már kért ilyet. */
   linkKey?: string;
   /** Még el nem küldött pipák; net nélkül itt gyűlnek. */
-  marks: Record<string, boolean>;
+  marks: Record<string, Mark>;
   /** Újrakeverés után a teljes táblát kell elküldeni. A szám azonosítja a keverést. */
   replace: number;
 }
@@ -106,8 +106,8 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
 
   const hasPending = (a: Account) => a.replace > 0 || Object.keys(a.marks).length > 0;
 
-  const adopt = (saved: unknown, marks: Record<string, boolean>) =>
-    setBoard(reconcile(saved).map(cell => ({ ...cell, marked: marks[cell.text] ?? cell.marked })));
+  const adopt = (saved: unknown, marks: Record<string, Mark>) =>
+    setBoard(reconcile(saved).map(cell => (cell.text in marks ? applyMark(cell, marks[cell.text]) : cell)));
 
   /** Elküldi, ami függőben van, majd átveszi a szerver állapotát. */
   const run = async () => {
@@ -196,8 +196,8 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
 
   /** Átvált egy másik mentésre; a `marks` pipái hozzáadódnak. */
   const switchTo = ({ id, name, token, board: remote }: OpenedLink, keepMarks: boolean) => {
-    const marks: Record<string, boolean> = {};
-    if (keepMarks) for (const cell of boardRef.current) if (cell.marked) marks[cell.text] = true;
+    const marks: Record<string, Mark> = {};
+    if (keepMarks) for (const cell of boardRef.current) if (cell.marked) marks[cell.text] = markOf(cell);
     store({ id, name, token, marks, replace: 0 });
     adopt(remote, marks);
     void flush();
@@ -209,9 +209,9 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
     name: saved?.name || null,
     sync,
 
-    recordMark(text: string, marked: boolean) {
+    recordMark(cell: Cell) {
       const current = account.current;
-      if (current) store({ ...current, marks: { ...current.marks, [text]: marked } });
+      if (current) store({ ...current, marks: { ...current.marks, [cell.text]: markOf(cell) } });
       if (accountsEnabled) syncSoon();
     },
 
