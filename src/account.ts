@@ -4,16 +4,32 @@ import { reconcile, shuffleBoard, type Cell } from './game';
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const STORAGE_KEY = 'xmas-bingo:account';
 
-/** A név + kódos mentés csak akkor látszik, ha van mögötte szerver. */
+/** A szerveres mentés csak akkor látszik, ha van mögötte szerver. */
 export const accountsEnabled = API_URL !== '';
 
 interface Account {
+  /** A mentés azonosítója; név adásakor megváltozik. */
+  id?: string;
+  /** Üres, amíg a játékos nem ad nevet. */
   name: string;
   token: string;
+  /** A saját link kulcsa, ha már kért ilyet. */
+  linkKey?: string;
   /** Még el nem küldött pipák; net nélkül itt gyűlnek. */
   marks: Record<string, boolean>;
   /** Újrakeverés után a teljes táblát kell elküldeni. A szám azonosítja a keverést. */
   replace: number;
+}
+
+interface Saved {
+  id: string;
+  name: string;
+  board: unknown;
+}
+
+/** Megnyitott, de még át nem vett mentés. */
+export interface OpenedLink extends Saved {
+  token: string;
 }
 
 export type SyncState = 'saved' | 'saving' | 'offline';
@@ -69,16 +85,17 @@ function loadAccount(): Account | null {
 
 export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
   const account = useRef<Account | null>(null);
-  const [name, setName] = useState<string | null>(() => (account.current = loadAccount())?.name ?? null);
+  const [saved, setSaved] = useState<Account | null>(() => (account.current = loadAccount()));
   const [sync, setSync] = useState<SyncState>('saved');
   const boardRef = useRef(board);
   boardRef.current = board;
   const running = useRef<Promise<void> | null>(null);
+  const creating = useRef<Promise<void> | null>(null);
   const timer = useRef(0);
 
   const store = (next: Account | null) => {
     account.current = next;
-    setName(next?.name ?? null);
+    setSaved(next);
     try {
       if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       else localStorage.removeItem(STORAGE_KEY);
@@ -101,17 +118,22 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       const marks = { ...current.marks };
       setSync('saving');
       try {
-        const { board: saved } = replace
-          ? await api<{ board: unknown }>('PUT', '/board', { board: boardRef.current }, token)
+        const remote = replace
+          ? await api<Saved>('PUT', '/board', { board: boardRef.current }, token)
           : Object.keys(marks).length
-            ? await api<{ board: unknown }>('PATCH', '/board', { marks }, token)
-            : await api<{ board: unknown }>('GET', '/board', undefined, token);
+            ? await api<Saved>('PATCH', '/board', { marks }, token)
+            : await api<Saved>('GET', '/board', undefined, token);
         const latest = account.current as Account | null;
         if (latest?.token !== token) return;
         const left = Object.fromEntries(Object.entries(latest.marks).filter(([text, on]) => marks[text] !== on));
-        const next = { ...latest, marks: left, replace: latest.replace === replace ? 0 : latest.replace };
+        const next = {
+          ...latest,
+          ...(remote.name || !latest.name ? { id: remote.id, name: remote.name } : {}),
+          marks: left,
+          replace: latest.replace === replace ? 0 : latest.replace,
+        };
         store(next);
-        if (!next.replace) adopt(saved, left);
+        if (!next.replace) adopt(remote.board, left);
         if (!hasPending(next)) return setSync('saved');
       } catch (error) {
         // Lejárt belépés: a tábla a telefonon megmarad, csak újra be kell lépni.
@@ -130,16 +152,37 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
     return running.current;
   };
 
-  const flushSoon = () => {
+  /** Név nélküli mentést hoz létre, ha még nincs semmilyen. */
+  const ensureSaved = (): Promise<void> => {
+    if (account.current) return Promise.resolve();
+    creating.current ??= (async () => {
+      const sent = boardRef.current;
+      const { id, name, token } = await api<OpenedLink>('POST', '/players', { board: sent });
+      // Közben beléphetett valaki, vagy jöhetett új pipa.
+      if (account.current) return;
+      const changed = boardRef.current !== sent;
+      store({ id, name, token, marks: {}, replace: changed ? Date.now() : 0 });
+      setSync('saved');
+      if (changed) void flush();
+    })().finally(() => (creating.current = null));
+    return creating.current;
+  };
+
+  const syncNow = () => {
+    if (account.current) return void flush();
+    // Üres játékból nem csinálunk mentést.
+    if (boardRef.current.some(cell => cell.marked)) ensureSaved().catch(() => setSync('offline'));
+  };
+
+  const syncSoon = () => {
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(flush, 500);
+    timer.current = window.setTimeout(syncNow, 500);
   };
 
   useEffect(() => {
     if (!accountsEnabled) return;
     const refresh = () => {
-      if (!account.current) return;
-      if (!document.hidden || hasPending(account.current)) void flush();
+      if (!document.hidden || (account.current && hasPending(account.current))) syncNow();
     };
     refresh();
     document.addEventListener('visibilitychange', refresh);
@@ -151,36 +194,38 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
     };
   }, []);
 
+  /** Átvált egy másik mentésre; a `marks` pipái hozzáadódnak. */
+  const switchTo = ({ id, name, token, board: remote }: OpenedLink, keepMarks: boolean) => {
+    const marks: Record<string, boolean> = {};
+    if (keepMarks) for (const cell of boardRef.current) if (cell.marked) marks[cell.text] = true;
+    store({ id, name, token, marks, replace: 0 });
+    adopt(remote, marks);
+    void flush();
+  };
+
   return {
-    name,
+    /** Van-e már szerveres mentés, névvel vagy név nélkül. */
+    isSaved: saved !== null,
+    name: saved?.name || null,
     sync,
 
     recordMark(text: string, marked: boolean) {
       const current = account.current;
-      if (!current) return;
-      store({ ...current, marks: { ...current.marks, [text]: marked } });
-      flushSoon();
+      if (current) store({ ...current, marks: { ...current.marks, [text]: marked } });
+      if (accountsEnabled) syncSoon();
     },
 
-    recordShuffle() {
+    /** Az egész tábla cserélődött (keverés vagy visszavonás). */
+    recordBoard() {
       const current = account.current;
-      if (!current) return;
-      store({ ...current, marks: {}, replace: Date.now() });
-      flushSoon();
+      if (current) store({ ...current, marks: {}, replace: Date.now() });
+      if (accountsEnabled) syncSoon();
     },
 
     /** `false`, ha még nincs ilyen nevű játékos. */
     async signIn(playerName: string, pin: string, keepMarks: boolean): Promise<boolean> {
       try {
-        const result = await api<{ name: string; token: string; board: unknown }>('POST', '/session', {
-          name: playerName,
-          pin,
-        });
-        const marks: Record<string, boolean> = {};
-        if (keepMarks) for (const cell of boardRef.current) if (cell.marked) marks[cell.text] = true;
-        store({ name: result.name, token: result.token, marks, replace: 0 });
-        adopt(result.board, marks);
-        void flush();
+        switchTo(await api<OpenedLink>('POST', '/session', { name: playerName, pin }), keepMarks);
         return true;
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return false;
@@ -188,15 +233,33 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       }
     },
 
-    async register(playerName: string, pin: string) {
-      const result = await api<{ name: string; token: string }>('POST', '/players', {
-        name: playerName,
-        pin,
-        board: boardRef.current,
-      });
-      store({ name: result.name, token: result.token, marks: {}, replace: 0 });
-      setSync('saved');
+    /** Nevet és kódot ad a mostani mentésnek. */
+    async claimName(playerName: string, pin: string) {
+      await ensureSaved();
+      const token = account.current!.token;
+      const claimed = await api<{ id: string; name: string }>('PUT', '/name', { name: playerName, pin }, token);
+      if (account.current?.token === token) store({ ...account.current, ...claimed });
     },
+
+    /** A saját link kulcsa; az első kérésnél jön létre. */
+    async getLinkKey(): Promise<string> {
+      await ensureSaved();
+      const current = account.current!;
+      if (current.linkKey) return current.linkKey;
+      const { key } = await api<{ key: string }>('POST', '/link', {}, current.token);
+      if (account.current?.token === current.token) store({ ...account.current, linkKey: key });
+      return key;
+    },
+
+    /** Megnyit egy saját linket. `null`, ha ez a telefon már ugyanazt a mentést használja. */
+    async openLink(key: string): Promise<OpenedLink | null> {
+      const opened = await api<OpenedLink>('POST', '/link/open', { key });
+      if (account.current?.id !== opened.id) return opened;
+      void api('DELETE', '/session', undefined, opened.token).catch(() => {});
+      return null;
+    },
+
+    switchTo,
 
     async signOut() {
       await flush();

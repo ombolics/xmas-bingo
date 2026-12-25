@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useState, type FormEvent, type Ref } from 'react';
 import type { SyncState, useAccount } from './account';
+import { saveLink } from './link';
 
 const SYNC_TEXT: Record<SyncState, string> = {
-  saved: 'Minden pipád el van mentve.',
+  saved: 'Minden pipád el van mentve, nincs vele teendőd.',
   saving: 'Mentés folyamatban…',
   offline: 'Most nincs kapcsolat. A pipáid a telefonon megvannak, és később felmennek.',
 };
@@ -13,25 +14,58 @@ interface Props {
   markedCount: number;
 }
 
+type View = 'main' | 'link' | 'name' | 'new';
+
+function QrCode({ text }: { text: string }) {
+  const [qr, setQr] = useState<{ size: number; path: string } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void import('qrcode-generator').then(({ default: qrcode }) => {
+      const code = qrcode(0, 'M');
+      code.addData(text);
+      code.make();
+      const size = code.getModuleCount();
+      let path = '';
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (code.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
+      if (current) setQr({ size, path });
+    });
+    return () => {
+      current = false;
+    };
+  }, [text]);
+  return (
+    <svg
+      className="qr"
+      viewBox={qr ? `-4 -4 ${qr.size + 8} ${qr.size + 8}` : '0 0 1 1'}
+      role="img"
+      aria-label="QR-kód a saját linkedhez"
+    >
+      {qr && <path d={qr.path} />}
+    </svg>
+  );
+}
+
 export default function AccountDialog({ ref, account, markedCount }: Props) {
+  const [view, setView] = useState<View>('main');
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
   const [keepMarks, setKeepMarks] = useState(true);
-  const [isNew, setIsNew] = useState(false);
+  const [link, setLink] = useState('');
+  const [copied, setCopied] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const reset = () => {
-    setPin('');
-    setIsNew(false);
+  const show = (next: View) => {
+    setView(next);
     setError('');
+    setCopied('');
   };
 
-  const attempt = async (action: () => Promise<boolean>) => {
+  const attempt = async (action: () => Promise<boolean | void>) => {
     setBusy(true);
     setError('');
     try {
-      return await action();
+      return (await action()) !== false;
     } catch (problem) {
       setError((problem as Error).message);
       return false;
@@ -40,67 +74,124 @@ export default function AccountDialog({ ref, account, markedCount }: Props) {
     }
   };
 
+  const send = async (title: string, url: string) => {
+    if (navigator.share) {
+      // A megosztás megszakítása nem hiba.
+      await navigator.share({ title, url }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(url);
+    } catch {
+      setError('Nem sikerült másolni. Tartsd nyomva a linket, és másold ki.');
+    }
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const dialog = event.currentTarget.closest('dialog');
-    const done = await attempt(async () => {
-      if (isNew) {
-        await account.register(name, pin);
-        return true;
-      }
-      const found = await account.signIn(name, pin, keepMarks && markedCount > 0);
-      setIsNew(!found);
-      return found;
+    await attempt(async () => {
+      if (view === 'new') await account.claimName(name, pin);
+      else if (!(await account.signIn(name, pin, keepMarks && markedCount > 0))) return show('new');
+      setPin('');
+      show('main');
     });
-    if (done) dialog?.close();
   };
+
+  const errorText = error && (
+    <p className="error" role="alert">
+      {error}
+    </p>
+  );
 
   return (
     <dialog
       ref={ref}
+      className="tall"
       aria-labelledby="account-title"
-      onClose={reset}
+      onClose={() => {
+        setPin('');
+        show('main');
+      }}
       onClick={event => event.target === event.currentTarget && event.currentTarget.close()}
     >
-      {account.name ? (
+      {view === 'main' && (
         <div className="sheet">
-          <h2 id="account-title">Szia, {account.name}!</h2>
-          <p>{SYNC_TEXT[account.sync]} Másik telefonon ugyanezzel a névvel és kóddal folytathatod.</p>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="choices">
+          <h2 id="account-title">{account.name ? `Szia, ${account.name}!` : 'Mentésem'}</h2>
+          <p>
+            {account.isSaved || account.sync === 'offline'
+              ? SYNC_TEXT[account.sync]
+              : 'Az első pipánál magától elindul a mentés, nincs vele teendőd.'}
+          </p>
+          {errorText}
+          <div className="stack">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                attempt(async () => {
+                  setLink(saveLink(await account.getLinkKey()));
+                  show('link');
+                })
+              }
+            >
+              Folytatás másik telefonon
+            </button>
+            {!account.name && (
+              <button type="button" className="quiet" onClick={() => show('name')}>
+                Név és kód
+              </button>
+            )}
             <button
               type="button"
               className="quiet"
-              disabled={busy}
-              onClick={async event => {
-                const dialog = event.currentTarget.closest('dialog');
-                const done = await attempt(async () => {
-                  await account.signOut();
-                  return true;
-                });
-                if (done) dialog?.close();
-              }}
+              onClick={() => send('Nagy karácsonyi bingó', location.origin + location.pathname)}
             >
-              Kilépés
+              {copied ? 'Link kimásolva' : 'Játék megosztása másokkal'}
             </button>
-            <button type="button" className="primary" onClick={event => event.currentTarget.closest('dialog')?.close()}>
-              Játék tovább
+            {account.name && (
+              <button type="button" className="quiet" disabled={busy} onClick={() => attempt(() => account.signOut())}>
+                Kilépés
+              </button>
+            )}
+            <button type="button" className="plain" onClick={event => event.currentTarget.closest('dialog')?.close()}>
+              Bezárás
             </button>
           </div>
         </div>
-      ) : (
-        <form className="sheet" onSubmit={submit}>
-          <h2 id="account-title">{isNew ? 'Új játékos leszel?' : 'Mentsd el a bingódat'}</h2>
+      )}
+
+      {view === 'link' && (
+        <div className="sheet">
+          <h2 id="account-title">A saját linked</h2>
           <p>
-            {isNew
-              ? `Még nincs „${name.trim()}” nevű játékos. Ha létrehozod, jegyezd meg a kódot, mert nem tudjuk visszaállítani.`
-              : 'Adj meg egy nevet és egy 4 jegyű kódot. Ezekkel holnap vagy másik telefonon is folytathatod.'}
+            Küldd el magadnak, vagy olvasd be a másik telefonnal. Csak magadnak küldd: aki megnyitja, a te bingódat
+            pipálhatja.
           </p>
-          {!isNew && (
+          <QrCode text={link} />
+          <p className="link">{link}</p>
+          {errorText}
+          <div className="choices">
+            <button type="button" className="quiet" onClick={() => show('main')}>
+              Vissza
+            </button>
+            <button type="button" className="primary" onClick={() => send('A bingóm mentése', link)}>
+              {copied ? 'Kimásolva' : 'Küldés'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(view === 'name' || view === 'new') && (
+        <form className="sheet" onSubmit={submit}>
+          <h2 id="account-title">{view === 'new' ? 'Új név lesz?' : 'Név és kód'}</h2>
+          <p>
+            {view === 'new'
+              ? `Még nincs „${name.trim()}” nevű játékos. Ha létrehozod, jegyezd meg a kódot, mert nem tudjuk visszaállítani.`
+              : 'Ha már van neved, itt lépsz be. Ha még nincs, most adhatsz egyet a mentésednek.'}
+          </p>
+          {view === 'name' && (
             <>
               <label className="field">
                 Név
@@ -131,26 +222,18 @@ export default function AccountDialog({ ref, account, markedCount }: Props) {
               {markedCount > 0 && (
                 <label className="check">
                   <input type="checkbox" checked={keepMarks} onChange={event => setKeepMarks(event.target.checked)} />
-                  Ha már van mentésem, a mostani {markedCount} pipa is kerüljön bele
+                  Ha már van ilyen nevű mentésem, a mostani {markedCount} pipa is kerüljön bele
                 </label>
               )}
             </>
           )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
+          {errorText}
           <div className="choices">
-            <button
-              type="button"
-              className="quiet"
-              onClick={event => (isNew ? reset() : event.currentTarget.closest('dialog')?.close())}
-            >
-              {isNew ? 'Vissza' : 'Mégse'}
+            <button type="button" className="quiet" onClick={() => show(view === 'new' ? 'name' : 'main')}>
+              Vissza
             </button>
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Egy pillanat…' : isNew ? 'Létrehozom' : 'Tovább'}
+              {busy ? 'Egy pillanat…' : view === 'new' ? 'Létrehozom' : 'Tovább'}
             </button>
           </div>
         </form>

@@ -65,6 +65,10 @@ function parseBoard(value: any): Cell[] {
   return value.map(c => ({ text: c.text, marked: c.marked }));
 }
 
+/** Név nélküli mentés azonosítója. Név sosem kezdődhet szóközzel, így nem ütközhetnek. */
+const isAnonymous = (nameKey: string) => nameKey.startsWith(' ');
+const playerId = async (nameKey: string) => (await sha256(`id:${nameKey}`)).slice(0, 16);
+
 async function openSession(env: Env, nameKey: string) {
   const token = randomHex(32);
   await env.DB.prepare('INSERT INTO sessions (token_hash, name_key, created_at) VALUES (?, ?, ?)')
@@ -95,7 +99,71 @@ async function signIn(env: Env, body: unknown) {
     throw new HttpError(403, 'Ehhez a névhez más kód tartozik. Ha ez nem te vagy, válassz másik nevet!');
   }
   await env.DB.prepare('UPDATE players SET fails = 0, locked_until = 0 WHERE name_key = ?').bind(key).run();
-  return { name: player.name, token: await openSession(env, key), board: JSON.parse(player.board) };
+  return {
+    id: await playerId(key),
+    name: player.name,
+    token: await openSession(env, key),
+    board: JSON.parse(player.board),
+  };
+}
+
+/** Mentés név és kód nélkül; a saját link vagy a böngésző nyitja. */
+async function registerAnonymous(env: Env, body: any) {
+  const board = parseBoard(body?.board);
+  const key = ` ${randomHex(16)}`;
+  await env.DB.prepare(
+    `INSERT INTO players (name_key, name, pin_salt, pin_hash, board, updated_at) VALUES (?, '', '', '', ?, ?)`,
+  )
+    .bind(key, JSON.stringify(board), Date.now())
+    .run();
+  return { id: await playerId(key), name: '', token: await openSession(env, key) };
+}
+
+/** Nevet és kódot ad egy név nélküli mentésnek. */
+async function claimName(env: Env, oldKey: string, body: unknown) {
+  const { name, key, pin } = parseCredentials(body);
+  if (!isAnonymous(oldKey)) throw new HttpError(409, 'Ennek a mentésnek már van neve.');
+  const salt = randomHex(16);
+  const taken = new HttpError(409, 'Ez a név közben foglalt lett. Válassz másikat!');
+  if (await env.DB.prepare('SELECT 1 FROM players WHERE name_key = ?').bind(key).first()) throw taken;
+  const [renamed] = await env.DB.batch([
+    env.DB.prepare(
+      'UPDATE OR IGNORE players SET name_key = ?, name = ?, pin_salt = ?, pin_hash = ? WHERE name_key = ?',
+    ).bind(key, name, salt, await hashPin(env, salt, pin), oldKey),
+    // Csak akkor viszi át a belépéseket, ha az átnevezés tényleg ennél a kérésnél sikerült.
+    env.DB.prepare(
+      `UPDATE sessions SET name_key = ?1
+       WHERE name_key = ?2 AND EXISTS (SELECT 1 FROM players WHERE name_key = ?1 AND pin_salt = ?3)`,
+    ).bind(key, oldKey, salt),
+  ]);
+  if (!renamed.meta.changes) throw taken;
+  return { id: await playerId(key), name };
+}
+
+/** Saját link: tartós kulcs, amelyből bármelyik eszköz új belépést nyithat. */
+async function createLink(env: Env, nameKey: string) {
+  const key = randomHex(16);
+  await env.DB.prepare('INSERT INTO sessions (token_hash, name_key, created_at) VALUES (?, ?, ?)')
+    .bind(await sha256(`link:${key}`), nameKey, Date.now())
+    .run();
+  return { key };
+}
+
+async function openLink(env: Env, body: any) {
+  const key = typeof body?.key === 'string' ? body.key : '';
+  const row = await env.DB.prepare(
+    `SELECT p.name_key, p.name, p.board FROM sessions s JOIN players p ON p.name_key = s.name_key
+     WHERE s.token_hash = ?`,
+  )
+    .bind(await sha256(`link:${key}`))
+    .first<{ name_key: string; name: string; board: string }>();
+  if (!row) throw new HttpError(404, 'Ez a link nem jó. Nézd meg, hogy a teljes linket nyitottad-e meg!');
+  return {
+    id: await playerId(row.name_key),
+    name: row.name,
+    token: await openSession(env, row.name_key),
+    board: JSON.parse(row.board),
+  };
 }
 
 async function register(env: Env, body: any) {
@@ -109,7 +177,7 @@ async function register(env: Env, body: any) {
     .bind(key, name, salt, await hashPin(env, salt, pin), JSON.stringify(board), Date.now())
     .run();
   if (!meta.changes) throw new HttpError(409, 'Ez a név közben foglalt lett. Válassz másikat!');
-  return { name, token: await openSession(env, key) };
+  return { id: await playerId(key), name, token: await openSession(env, key) };
 }
 
 async function authenticate(env: Env, request: Request) {
@@ -125,17 +193,18 @@ async function authenticate(env: Env, request: Request) {
 /** Olvas, módosít, ír. Ha közben egy másik eszköz is mentett, újrapróbálja. */
 async function changeBoard(env: Env, nameKey: string, change: (board: Cell[]) => Cell[]) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const row = await env.DB.prepare('SELECT board, rev FROM players WHERE name_key = ?')
+    const row = await env.DB.prepare('SELECT name, board, rev FROM players WHERE name_key = ?')
       .bind(nameKey)
-      .first<{ board: string; rev: number }>();
-    if (!row) throw new HttpError(401, 'Lépj be újra!');
+      .first<{ name: string; board: string; rev: number }>();
+    // Épp most kapott nevet a mentés; a következő próbálkozás már az új néven találja.
+    if (!row) throw new HttpError(503, 'Most nem sikerült menteni.');
     const board = change(JSON.parse(row.board));
     const { meta } = await env.DB.prepare(
       'UPDATE players SET board = ?, rev = rev + 1, updated_at = ? WHERE name_key = ? AND rev = ?',
     )
       .bind(JSON.stringify(board), Date.now(), nameKey, row.rev)
       .run();
-    if (meta.changes) return { board };
+    if (meta.changes) return { id: await playerId(nameKey), name: row.name, board };
   }
   throw new HttpError(503, 'Most nem sikerült menteni.');
 }
@@ -232,8 +301,20 @@ async function route(request: Request, env: Env): Promise<unknown> {
   switch (path) {
     case 'POST /session':
       return signIn(env, await readBody());
-    case 'POST /players':
-      return register(env, await readBody());
+    case 'POST /players': {
+      const body = await readBody();
+      return body?.name === undefined ? registerAnonymous(env, body) : register(env, body);
+    }
+    case 'PUT /name': {
+      const { nameKey } = await authenticate(env, request);
+      return claimName(env, nameKey, await readBody());
+    }
+    case 'POST /link': {
+      const { nameKey } = await authenticate(env, request);
+      return createLink(env, nameKey);
+    }
+    case 'POST /link/open':
+      return openLink(env, await readBody());
     case 'POST /search':
       return search(env, await readBody());
     case 'DELETE /session': {
@@ -243,11 +324,11 @@ async function route(request: Request, env: Env): Promise<unknown> {
     }
     case 'GET /board': {
       const { nameKey } = await authenticate(env, request);
-      const row = await env.DB.prepare('SELECT board FROM players WHERE name_key = ?')
+      const row = await env.DB.prepare('SELECT name, board FROM players WHERE name_key = ?')
         .bind(nameKey)
-        .first<{ board: string }>();
-      if (!row) throw new HttpError(401, 'Lépj be újra!');
-      return { board: JSON.parse(row.board) };
+        .first<{ name: string; board: string }>();
+      if (!row) throw new HttpError(503, 'Most nem sikerült. Próbáld újra!');
+      return { id: await playerId(nameKey), name: row.name, board: JSON.parse(row.board) };
     }
     case 'PUT /board': {
       const { nameKey } = await authenticate(env, request);

@@ -452,6 +452,222 @@ button:disabled {
   color: var(--cream);
 }
 
+.choices a {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 11px 14px 13px;
+  border-radius: 12px;
+  background: var(--cranberry-deep);
+  text-align: left;
+}
+
+.level-name {
+  font: 700 18px/1.2 var(--display);
+}
+
+.level-more {
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.meter {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 246 227 / 0.18);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold);
+  transition: width 0.4s ease-out;
+}
+
+.tall {
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.stack {
+  display: grid;
+  gap: 8px;
+}
+
+.stack button {
+  min-height: 50px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.plain {
+  background: none;
+}
+
+.sheet h3 {
+  margin: 4px 0 10px;
+  font: 700 19px/1.2 var(--display);
+}
+
+.radar {
+  margin: 14px 0;
+  text-align: center;
+}
+
+.radar svg {
+  display: block;
+  width: 100%;
+}
+
+.radar figcaption {
+  font-size: 15px;
+}
+
+.radar text {
+  fill: var(--ink);
+  font: 600 12.5px var(--text);
+}
+
+.radar .count {
+  font-weight: 500;
+}
+
+.radar .ring {
+  fill: none;
+  stroke: #dcc7a0;
+  stroke-width: 1;
+}
+
+.radar .area {
+  fill: rgb(20 81 61 / 0.22);
+  stroke: var(--pine);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.radar .dot {
+  fill: var(--pine);
+  stroke: var(--cream);
+  stroke-width: 1.5;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  padding: 9px 11px;
+  border: 2px dashed #d9bf94;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.badges strong {
+  display: block;
+  font-size: 16px;
+}
+
+.badges .earned {
+  border: 2px solid var(--gold);
+  background: var(--gold);
+}
+
+.sheet .preview {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  margin: 12px 0;
+  object-fit: contain;
+}
+
+.qr {
+  display: block;
+  width: min(210px, 60%);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.sheet .link {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.cheer div {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.cheer small {
+  max-width: 86vw;
+  padding: 8px 16px 6px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 700 19px/1.2 var(--display);
+  text-align: center;
+  box-shadow: 0 4px 14px rgb(35 4 10 / 0.5);
+}
+
+.snackbar {
+  position: fixed;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 460px;
+  min-height: 54px;
+  margin: 0 auto;
+  padding: 5px 6px 5px 16px;
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgb(35 4 10 / 0.5);
+}
+
+.snackbar button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--cranberry);
+  color: var(--cream);
+  font-weight: 700;
+}
+
 @media (min-width: 700px) and (min-height: 700px) {
   dialog {
     margin: auto;

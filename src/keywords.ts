@@ -17,8 +17,10 @@ export const KEYWORDS: Record<string, string> = {
   '„Idén tényleg nem ajándékozunk.”': 'ajándék megbeszéltük nincs meglepetés mégis',
   '„Ennek az országnak vége.”': 'politika kormány hanyatlás ország panasz',
   'Nekünk nem volt ennyink, mégis felnőttünk': 'szegénység régen gyerekkor nehéz nosztalgia',
-  '„Hogyhogy nem iszol, beteg vagy talán?”': 'alkohol pia részeg berúgott ivott iszik bor pálinka sör terhes józan absztinens',
-  'Ki van töltve, azt már meg kell inni!': 'alkohol pia részeg berúgott ivott iszik bor pálinka sör koccintás ivás pohár',
+  '„Hogyhogy nem iszol, beteg vagy talán?”':
+    'alkohol pia részeg berúgott ivott iszik bor pálinka sör terhes józan absztinens',
+  'Ki van töltve, azt már meg kell inni!':
+    'alkohol pia részeg berúgott ivott iszik bor pálinka sör koccintás ivás pohár',
   'Összehasonlítás másokkal': 'hasonlít unokatestvér szomszéd bezzeg jobb',
   'Nem szoktam TV-t nézni, de…': 'televízió tévé műsor sorozat film',
   'Passzív-agresszív konfliktuskezelés': 'beszólás sértődés veszekedés feszültség duzzogás balhé',
@@ -84,7 +86,8 @@ export const KEYWORDS: Record<string, string> = {
   'Sértő megjegyzés, majd „Jaj, hát csak vicceltem!”': 'beszólás bunkó bántó poén vicc megbántás',
   '„Nem vagyok rasszista, de…”': 'rasszizmus cigány migráns előítélet idegen',
   '„Azért évente egyszer igazán kibírhatnád.”': 'templom öltöny kibírni kényszer muszáj ünnep család',
-  '„Egy kis pálinkától nem lesz semmi bajod.”': 'alkohol pia részeg berúgott ivott iszik ital feles tömény ivás kínálás',
+  '„Egy kis pálinkától nem lesz semmi bajod.”':
+    'alkohol pia részeg berúgott ivott iszik ital feles tömény ivás kínálás',
   'Előkerül a vízhajtású autó': 'összeesküvés elhallgatják találmány benzin motor feltaláló',
   '„A halászlé nem karácsonyi étel”': 'hal leves vita hagyomány étel kaja',
   'Nézzük meg a régi képeket': 'fotó fénykép album emlékek nosztalgia dia',

@@ -17,9 +17,13 @@ npm run dev
 
 A `main` ágra kerülő módosításokat a GitHub Actions teszi ki GitHub Pagesre. Egyszeri beállítás: Settings → Pages → Source: **GitHub Actions**.
 
+## Szintek, témák, megosztható kép
+
+A szintek és jelvények a `src/progress.ts` fájlban vannak, mindig a táblából számolódnak. A mezők témái (a radar tengelyei) a `src/topics.ts` fájlban vannak. A letölthető képet a `src/shareImage.ts` rajzolja a böngészőben.
+
 ## Mentés és okos kereső (Cloudflare)
 
-A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, név + 4 jegyű kóddal másik telefonon is folytatható a játék, és a kereső jelentés alapján is talál.
+A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, az első pipánál név nélkül is létrejön egy szerveres mentés. Saját linkkel (QR-kóddal) vagy név + 4 jegyű kóddal másik telefonon is folytatható a játék, és a kereső jelentés alapján is talál.
 
 - `src/search.ts`: a böngészőben futó kereső (ragozás, elírás, rokon szavak a `src/keywords.ts`-ből).
 - `worker/`: Cloudflare Worker D1 adatbázissal és a Workers AI `bge-m3` modelljével.
