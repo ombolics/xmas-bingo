@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS players (
+  name_key TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  pin_salt TEXT NOT NULL,
+  pin_hash TEXT NOT NULL,
+  board TEXT NOT NULL,
+  rev INTEGER NOT NULL DEFAULT 0,
+  fails INTEGER NOT NULL DEFAULT 0,
+  locked_until INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  name_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vectors (
+  key TEXT PRIMARY KEY,
+  data TEXT NOT NULL
+);

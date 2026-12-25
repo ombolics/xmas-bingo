@@ -58,9 +58,38 @@ button {
   box-shadow: 0 6px 14px rgb(35 4 10 / 0.35);
 }
 
-.bar,
+/* Két elem egy sorban: kereső és játékos. */
+.tools {
+  display: flex;
+  gap: 8px;
+}
+
 .search {
   position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.account {
+  max-width: 112px;
+  height: 46px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account.unsaved {
+  background: #f0c9b4;
+}
+
+.bar,
+.tools {
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -170,6 +199,10 @@ section h2 {
 
 .bonus .cell:last-child:nth-child(3n + 1) {
   grid-column: 1 / -1;
+}
+
+.related:not(:first-child) {
+  margin-top: 24px;
 }
 
 .empty {
@@ -341,6 +374,60 @@ dialog::backdrop {
   margin: 6px 0 20px;
   font-size: 17px;
   line-height: 1.35;
+}
+
+.field {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 2px solid #d9bf94;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: 500 18px var(--text);
+}
+
+.field .pin {
+  letter-spacing: 0.5em;
+}
+
+.sheet :focus-visible {
+  outline-color: var(--pine);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--pine);
+}
+
+.sheet .error {
+  margin: 0 0 16px;
+  color: #a3132b;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.6;
 }
 
 .choices {

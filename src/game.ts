@@ -38,26 +38,28 @@ export function completedLines(board: Cell[], card: number[]): number[][] {
   return lines.filter(line => line.every(i => board[i].marked));
 }
 
-/** Kis- és nagybetűtől, ékezettől független alak a kereséshez. */
-export const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+/** Átfogalmazott elemek: régi szöveg → új szöveg, hogy a pipa ne vesszen el. */
+const RENAMED: Record<string, string> = {
+  'Még mindig ferde a csúcsdísz, ba****': 'Még mindig ferde a csúcsdísz, bazmeg',
+};
+
+/** Mentett táblát igazít a mostani elemlistához; a megmaradt elemek a helyükön maradnak. */
+export function reconcile(saved: unknown): Cell[] {
+  const fresh = shuffleBoard();
+  if (!Array.isArray(saved)) return fresh;
+  const known = new Map<string, Cell>();
+  for (const cell of saved) {
+    const text = RENAMED[cell?.text] ?? cell?.text;
+    if (ITEMS.includes(text)) known.set(text, { text, marked: cell.marked === true });
+  }
+  return [...known.values(), ...fresh.filter(cell => !known.has(cell.text))];
+}
 
 export function loadBoard(): Cell[] {
-  const fresh = shuffleBoard();
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (!Array.isArray(saved)) return fresh;
-    // Ha változott az elemlista, a megmaradt elemek és pipáik a helyükön maradnak.
-    const known = new Map<string, Cell>();
-    for (const cell of saved) {
-      if (ITEMS.includes(cell?.text)) known.set(cell.text, { text: cell.text, marked: cell.marked === true });
-    }
-    return [...known.values(), ...fresh.filter(cell => !known.has(cell.text))];
+    return reconcile(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
   } catch {
-    return fresh;
+    return shuffleBoard();
   }
 }
 

@@ -99,7 +99,7 @@ export const ITEMS: string[] = [
   'Ez a szeretet ünnepe',
   'Kiment külföldre, aztán csak visszajött',
   '„Én már hajnal óta főzök.”',
-  'Még mindig ferde a csúcsdísz, ba****',
+  'Még mindig ferde a csúcsdísz, bazmeg',
   'Senki nem tudja, milyen nap van',
   '„Nálunk régen nem volt ADHD.”',
   'Gyere haza fiatal!',
