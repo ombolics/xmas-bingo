@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyMark, markOf, reconcile, shuffleBoard, type Cell, type Mark } from './game';
+import { applyMark, markOf, reconcile, type Cell, type Mark } from './game';
 
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const STORAGE_KEY = 'xmas-bingo:account';
@@ -8,16 +8,16 @@ const STORAGE_KEY = 'xmas-bingo:account';
 export const accountsEnabled = API_URL !== '';
 
 interface Account {
-  /** A mentés azonosítója; név adásakor megváltozik. */
+  /** A mentés azonosítója. */
   id?: string;
-  /** Üres, amíg a játékos nem ad nevet. */
+  /** Korábban lehetett nevet adni a mentésnek; akinek van, annak megmarad. */
   name: string;
   token: string;
   /** A saját link kulcsa, ha már kért ilyet. */
   linkKey?: string;
   /** Még el nem küldött pipák; net nélkül itt gyűlnek. */
   marks: Record<string, Mark>;
-  /** Újrakeverés után a teljes táblát kell elküldeni. A szám azonosítja a keverést. */
+  /** Ha nem nulla, a teljes táblát kell elküldeni. A szám azonosítja a kérést. */
   replace: number;
 }
 
@@ -204,7 +204,7 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
   };
 
   return {
-    /** Van-e már szerveres mentés, névvel vagy név nélkül. */
+    /** Van-e már szerveres mentés. */
     isSaved: saved !== null,
     name: saved?.name || null,
     sync,
@@ -213,32 +213,6 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       const current = account.current;
       if (current) store({ ...current, marks: { ...current.marks, [cell.text]: markOf(cell) } });
       if (accountsEnabled) syncSoon();
-    },
-
-    /** Az egész tábla cserélődött (keverés vagy visszavonás). */
-    recordBoard() {
-      const current = account.current;
-      if (current) store({ ...current, marks: {}, replace: Date.now() });
-      if (accountsEnabled) syncSoon();
-    },
-
-    /** `false`, ha még nincs ilyen nevű játékos. */
-    async signIn(playerName: string, pin: string, keepMarks: boolean): Promise<boolean> {
-      try {
-        switchTo(await api<OpenedLink>('POST', '/session', { name: playerName, pin }), keepMarks);
-        return true;
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return false;
-        throw error;
-      }
-    },
-
-    /** Nevet és kódot ad a mostani mentésnek. */
-    async claimName(playerName: string, pin: string) {
-      await ensureSaved();
-      const token = account.current!.token;
-      const claimed = await api<{ id: string; name: string }>('PUT', '/name', { name: playerName, pin }, token);
-      if (account.current?.token === token) store({ ...account.current, ...claimed });
     },
 
     /** A saját link kulcsa; az első kérésnél jön létre. */
@@ -251,6 +225,11 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
       return key;
     },
 
+    /** Rögtön létrehozza a mentést és a saját linket. Net nélkül az első pipa pótolja. */
+    startSaving() {
+      if (accountsEnabled) this.getLinkKey().catch(() => {});
+    },
+
     /** Megnyit egy saját linket. `null`, ha ez a telefon már ugyanazt a mentést használja. */
     async openLink(key: string): Promise<OpenedLink | null> {
       const opened = await api<OpenedLink>('POST', '/link/open', { key });
@@ -260,18 +239,5 @@ export function useAccount(board: Cell[], setBoard: (board: Cell[]) => void) {
     },
 
     switchTo,
-
-    async signOut() {
-      await flush();
-      // Ha közben új pipa jött egy futó mentés mellé, az is menjen fel.
-      if (account.current && hasPending(account.current)) await flush();
-      const current = account.current;
-      if (current) {
-        if (hasPending(current)) throw new Error('Van még mentetlen pipád, de nincs kapcsolat. Próbáld később!');
-        void api('DELETE', '/session', undefined, current.token).catch(() => {});
-      }
-      store(null);
-      setBoard(shuffleBoard());
-    },
   };
 }

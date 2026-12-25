@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 
 const STORAGE_KEY = 'xmas-bingo:tutorial';
 
@@ -40,7 +40,7 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
     text: 'Egy kártyán egy teljes sor vagy oszlop már bingó. Közben szinteket és jelvényeket is szerzel.',
     scene: (
       <div className="grid">
-        <Demo text="Die Hard" className="play win" />
+        <Demo text="Clint Eastwood" className="play win" />
         <Demo text="Home office" className="play win second" />
         <Demo text="Langyi háttérzene" className="play win third" />
       </div>
@@ -63,7 +63,7 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   },
   {
     title: 'Mutasd meg, hol tartasz',
-    text: 'Az „Eredményem” alatt látod a témáidat és a karácsonyfádat, amin minden pipa meggyújt egy díszt. Képet is készíthetsz belőlük. A mentés magától megy, a „Mentésem” gombbal másik telefonon is folytathatod.',
+    text: 'A menüben, az „Eredményem” alatt látod a témáidat és a karácsonyfádat, amin minden pipa meggyújt egy díszt. Képként meg is oszthatod. A mentés magától megy, nézz vissza másnap is!',
     scene: (
       <svg className="scene-chart" viewBox="0 0 300 110">
         <polygon className="ring" points="75,5 125,55 75,105 25,55" />
@@ -85,51 +85,85 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   },
 ];
 
-export default function Tutorial({ ref }: { ref: Ref<HTMLDialogElement> }) {
+interface Props {
+  ref: Ref<HTMLDialogElement>;
+  open: boolean;
+  onClose: () => void;
+  /** A végigjátszott bemutató után. */
+  onFinish: () => void;
+}
+
+/** Nem ugorható át, és a gomb csak az oldal animációja után enged tovább. */
+export default function Tutorial({ ref, open, onClose, onFinish }: Props) {
   const [index, setIndex] = useState(0);
+  const [locked, setLocked] = useState(true);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const slide = SLIDES[index];
   const isLast = index === SLIDES.length - 1;
+
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    const unlock = () => current && setLocked(false);
+    // Ha a böngésző felfüggesztené az animációt, akkor se ragadjon be a gomb.
+    const fallback = window.setTimeout(unlock, 5000);
+    const animations = sceneRef.current?.getAnimations?.({ subtree: true }) ?? [];
+    void Promise.allSettled(animations.map(animation => animation.finished)).then(unlock);
+    return () => {
+      current = false;
+      clearTimeout(fallback);
+    };
+  }, [open, index]);
+
+  const advance = (dialog: HTMLDialogElement | null) => {
+    setLocked(true);
+    if (!isLast) return setIndex(index + 1);
+    try {
+      localStorage.setItem(STORAGE_KEY, '1');
+    } catch {
+      // Legfeljebb legközelebb is megjelenik.
+    }
+    dialog?.close();
+    onFinish();
+  };
+
   return (
     <dialog
       ref={ref}
       className="tall tutorial"
       tabIndex={-1}
       aria-labelledby="tutorial-title"
+      onCancel={event => event.preventDefault()}
       onClose={() => {
         setIndex(0);
-        try {
-          localStorage.setItem(STORAGE_KEY, '1');
-        } catch {
-          // Legfeljebb legközelebb is megjelenik.
-        }
+        setLocked(true);
+        onClose();
       }}
     >
-      <div className="sheet">
-        <div key={index} className="scene" aria-hidden="true">
-          {slide.scene}
-        </div>
-        <div className="slide-text" aria-live="polite">
-          <h2 id="tutorial-title">{slide.title}</h2>
-          <p>{slide.text}</p>
-        </div>
-        <div className="dots" role="img" aria-label={`${index + 1}. oldal a ${SLIDES.length}-ből`}>
-          {SLIDES.map((item, i) => (
-            <span key={item.title} className={i === index ? 'on' : undefined} />
-          ))}
-        </div>
-        <div className="choices">
-          <button type="button" className="quiet" onClick={event => event.currentTarget.closest('dialog')?.close()}>
-            {isLast ? 'Bezárás' : 'Kihagyom'}
-          </button>
+      {open && (
+        <div className="sheet">
+          <div key={index} ref={sceneRef} className="scene" aria-hidden="true">
+            {slide.scene}
+          </div>
+          <div className="slide-text" aria-live="polite">
+            <h2 id="tutorial-title">{slide.title}</h2>
+            <p>{slide.text}</p>
+          </div>
+          <div className="dots" role="img" aria-label={`${index + 1}. oldal a ${SLIDES.length}-ből`}>
+            {SLIDES.map((item, i) => (
+              <span key={item.title} className={i === index ? 'on' : undefined} />
+            ))}
+          </div>
           <button
             type="button"
-            className="primary"
-            onClick={event => (isLast ? event.currentTarget.closest('dialog')?.close() : setIndex(index + 1))}
+            className="wide"
+            disabled={locked}
+            onClick={event => advance(event.currentTarget.closest('dialog'))}
           >
             {isLast ? 'Kezdjük!' : 'Tovább'}
           </button>
         </div>
-      </div>
+      )}
     </dialog>
   );
 }

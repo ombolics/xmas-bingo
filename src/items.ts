@@ -1,8 +1,8 @@
 /**
  * A bingó elemei. Szerkeszteni elég itt; minden elem egyedi legyen.
  *
- * Minden elem felkerül mindenkihez, 12-es kártyákra osztva, a maradék
- * a végén külön „Ráadás” részbe kerül (most 133 = 11 × 12 + 1).
+ * Minden elem felkerül mindenkihez, 12-es kártyákra osztva; ha nem
+ * jön ki pontosan, az utolsó kártya rövidebb (most 143 = 11 × 12 + 11).
  */
 export const ITEMS: string[] = [
   'Mikor akarsz házasodni?',
@@ -89,7 +89,7 @@ export const ITEMS: string[] = [
   'Előkerül a vízhajtású autó',
   '„A halászlé nem karácsonyi étel”',
   'Nézzük meg a régi képeket',
-  '„Nem kellett volna!” (De kellett.)',
+  '„Jaj, nem kellett volna!”',
   'Dízel támogatás',
   'Semmit sem lehet kapni',
   'Egészségügy állapota',
@@ -134,8 +134,18 @@ export const ITEMS: string[] = [
   '„Látod, ha rám hallgattál volna…”',
   '„Nem politizálunk!” – majd 40 perc politizálás',
   '„Ezt te csináltad?”',
-  'Die Hard',
   '„Csak 4-ig tudunk maradni, mert mennünk kell a másik helyre is”',
   'Valaki megsértődik, mert nem eszel a főztjéből',
   '12 órás kandalló végtelenítve a tévén',
+  'Politikai foglyok',
+  'Seszták',
+  'Varga Bajusz Veronika',
+  'Zelenszkij',
+  'TISZA',
+  'Hankó Balázs',
+  'Elhunyt édesanya a sürgősségin',
+  'Putyin',
+  'Trump',
+  'Toroczkai',
+  'USA megtámadja Kubát??',
 ];

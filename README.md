@@ -1,10 +1,10 @@
 # Karácsonyi bingó
 
-Telefonra tervezett bingókártya az ünnepekre. Mind a 133 mező mindenkinél szerepel, 11 darab 3×4-es kártyán és egy ráadás mezőben, telefononként más sorrendben. Egy kártyán egy teljes sor vagy oszlop a bingó. A pipák a böngészőben maradnak meg.
+Telefonra tervezett bingókártya az ünnepekre. Mind a 143 mező mindenkinél szerepel, 12 kártyán (3×4 mező, az utolsón 11), mindenkinél ugyanabban a sorrendben, a témák szerint egyenletesen elosztva. Egy kártyán egy teljes sor vagy oszlop a bingó. A pipák a böngészőben maradnak meg.
 
 ## Elemek szerkesztése
 
-Minden szöveg a [`src/items.ts`](src/items.ts) fájlban van. Ha a lista változik, a megmaradt elemek pipái megmaradnak. Ha a darabszám nem osztható 12-vel, a maradék a „Ráadás” részbe kerül.
+Minden szöveg a [`src/items.ts`](src/items.ts) fájlban van. Ha a lista változik, a megmaradt elemek pipái megmaradnak. Ha a darabszám nem osztható 12-vel, az utolsó kártya rövidebb lesz.
 
 ## Fejlesztés
 
@@ -23,7 +23,7 @@ A szintek és jelvények a `src/progress.ts` fájlban vannak, mindig a tábláb�
 
 ## Mentés és okos kereső (Cloudflare)
 
-A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, az első pipánál név nélkül is létrejön egy szerveres mentés. Saját linkkel (QR-kóddal) vagy név + 4 jegyű kóddal másik telefonon is folytatható a játék, és a kereső jelentés alapján is talál.
+A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, a bemutató végén (vagy legkésőbb az első pipánál) magától létrejön egy szerveres mentés és a saját link. A saját linkkel (QR-kóddal) másik telefonon is folytatható a játék. A név + 4 jegyű kódos belépés a felületről kikerült, a szerver a korábbi mentések miatt még ismeri. A kereső a szerverrel jelentés alapján is talál.
 
 - `src/search.ts`: a böngészőben futó kereső (ragozás, elírás, rokon szavak a `src/keywords.ts`-ből).
 - `worker/`: Cloudflare Worker D1 adatbázissal és a Workers AI `bge-m3` modelljével.

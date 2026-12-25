@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { accountsEnabled, semanticSearch, useAccount, type OpenedLink } from './account';
-import AccountDialog from './AccountDialog';
-import { applyMark, CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards, type Cell } from './game';
+import { applyMark, completedLines, isCard, loadBoard, saveBoard, toCards } from './game';
+import Icon from './Icon';
 import { takeLinkKey } from './link';
 import { computeProgress } from './progress';
 import ProgressDialog from './ProgressDialog';
 import ClickSpark, { type ClickSparkHandle } from './react-bits/ClickSpark';
 import PixelSnow from './react-bits/PixelSnow';
 import ShinyText from './react-bits/ShinyText';
+import ReturnDialog from './ReturnDialog';
 import { searchItems } from './search';
+import SheetHeader from './SheetHeader';
 import Tutorial, { tutorialSeen } from './Tutorial';
 
 /** Aki saját linkkel érkezik, már ismeri a játékot. */
@@ -24,13 +26,14 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [related, setRelated] = useState<{ query: string; texts: string[] }>({ query: '', texts: [] });
   const [cheer, setCheer] = useState<{ id: number; text: string; detail?: string } | null>(null);
-  const [undo, setUndo] = useState<Cell[] | null>(null);
   const [notice, setNotice] = useState('');
   const [opened, setOpened] = useState<OpenedLink | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<ClickSparkHandle>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const accountRef = useRef<HTMLDialogElement>(null);
+  const returnRef = useRef<HTMLDialogElement>(null);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const progressRef = useRef<HTMLDialogElement>(null);
   const openedRef = useRef<HTMLDialogElement>(null);
   const tutorialRef = useRef<HTMLDialogElement>(null);
@@ -61,6 +64,7 @@ export default function App() {
 
   useEffect(() => {
     if (tutorialSeen() || cameByLink || markedRef.current) return;
+    setTutorialOpen(true);
     tutorialRef.current?.showModal();
     tutorialRef.current?.focus(); // ne az első gomb legyen kiemelve
   }, []);
@@ -77,12 +81,6 @@ export default function App() {
       clearTimeout(timer);
     };
   }, [needle]);
-
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(() => setUndo(null), 15000);
-    return () => clearTimeout(timer);
-  }, [undo]);
 
   useEffect(() => {
     if (!notice) return;
@@ -151,7 +149,6 @@ export default function App() {
     const next = board.map((cell, i) => (i === index ? applyMark(cell, !cell.marked && Date.now()) : cell));
     setBoard(next);
     account.recordMark(next[index]);
-    setUndo(null);
     if (!next[index].marked) return;
     const after = computeProgress(next);
     const badge = after.badges.find((item, i) => item.earned && !progress.badges[i].earned);
@@ -160,27 +157,16 @@ export default function App() {
     const card = toCards(next).find(indexes => indexes.includes(index))!;
     const fresh = completedLines(next, card).filter(line => line.includes(index));
     if (next.every(cell => cell.marked)) celebrate(card, 'Mind megvolt!', detail);
-    else if (card.length === CARD_SIZE && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!', detail);
+    else if (isCard(card) && card.every(i => next[i].marked)) celebrate(card, 'Tele kártya!', detail);
     else if (fresh.length) celebrate([...new Set(fresh.flat())], fresh.length > 1 ? 'Dupla bingó!' : 'Bingó!', detail);
     else if (levelUp) celebrate([index], 'Szintlépés!', after.levelName);
     else if (badge) celebrate([index], 'Új jelvény!', badge.name);
     else navigator.vibrate?.(12);
   };
 
-  const reshuffle = () => {
-    dialogRef.current?.close();
-    stopCheering();
-    if (markedCount) setUndo(board);
-    setBoard(shuffleBoard());
-    account.recordBoard();
-    window.scrollTo({ top: 0 });
-  };
-
-  const undoShuffle = () => {
-    if (!undo) return;
-    setBoard(undo);
-    setUndo(null);
-    account.recordBoard();
+  const openFromMenu = (dialog: HTMLDialogElement | null) => {
+    menuRef.current?.close();
+    dialog?.showModal();
   };
 
   const renderCell = (i: number) => (
@@ -249,29 +235,13 @@ export default function App() {
               </button>
             )}
           </div>
-          {accountsEnabled && (
-            <button
-              type="button"
-              className={account.sync === 'offline' ? 'account unsaved' : 'account'}
-              aria-label={account.name ? `Játékos: ${account.name}` : undefined}
-              onClick={() => accountRef.current?.showModal()}
-            >
-              {account.name ?? 'Mentésem'}
-            </button>
-          )}
+          <button type="button" className="menu-button" aria-label="Menü" onClick={() => menuRef.current?.showModal()}>
+            <Icon name="menu" />
+          </button>
         </div>
       </header>
 
       <main>
-        {!needle && (
-          <button type="button" className="level" onClick={() => progressRef.current?.showModal()}>
-            <span className="level-name">{progress.levelName}</span>
-            <span className="level-more">Eredményem</span>
-            <span className="meter" aria-hidden="true">
-              <span style={{ width: `${progress.ratio * 100}%` }} />
-            </span>
-          </button>
-        )}
         <ClickSpark
           ref={sparkRef}
           sparkColor={SPARK_COLORS}
@@ -299,13 +269,9 @@ export default function App() {
             ) : (
               <div className="cards">
                 {cards.map(({ card, lines }, n) => (
-                  <section
-                    key={n}
-                    className={card.length === CARD_SIZE ? undefined : 'bonus'}
-                    aria-labelledby={`card-${n}`}
-                  >
+                  <section key={n} className={isCard(card) ? undefined : 'bonus'} aria-labelledby={`card-${n}`}>
                     <h2 id={`card-${n}`}>
-                      {card.length === CARD_SIZE ? `${n + 1}. kártya` : 'Ráadás'}
+                      {isCard(card) ? `${n + 1}. kártya` : 'Ráadás'}
                       {lines.length > 0 && <span>{lines.length} bingó</span>}
                     </h2>
                     <div className="grid">{card.map(renderCell)}</div>
@@ -315,21 +281,6 @@ export default function App() {
             )}
           </div>
         </ClickSpark>
-
-        {!needle && (
-          <footer>
-            <button type="button" className="ghost" onClick={() => tutorialRef.current?.showModal()}>
-              Hogyan működik?
-            </button>
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => (markedCount ? dialogRef.current?.showModal() : reshuffle())}
-            >
-              Újrakeverés
-            </button>
-          </footer>
-        )}
       </main>
 
       {cheer && (
@@ -341,20 +292,67 @@ export default function App() {
         </div>
       )}
 
-      {(undo || notice) && (
+      {notice && (
         <div className="snackbar" role="status">
-          {undo ? 'Újrakeverve.' : notice}
-          {undo && (
-            <button type="button" onClick={undoShuffle}>
-              Visszavonás
-            </button>
-          )}
+          {notice}
         </div>
       )}
 
-      <Tutorial ref={tutorialRef} />
+      <Tutorial
+        ref={tutorialRef}
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        onFinish={() => account.startSaving()}
+      />
 
-      <ProgressDialog ref={progressRef} progress={progress} playerName={account.name ?? ''} />
+      <dialog
+        ref={menuRef}
+        aria-labelledby="menu-title"
+        onClick={event => event.target === event.currentTarget && event.currentTarget.close()}
+      >
+        <div className="sheet">
+          <SheetHeader id="menu-title" title="Menü" />
+          <button
+            type="button"
+            className="level"
+            onClick={() => {
+              openFromMenu(progressRef.current);
+              setProgressOpen(true);
+            }}
+          >
+            <span className="level-name">{progress.levelName}</span>
+            <span className="level-more">Eredményem</span>
+            <span className="meter" aria-hidden="true">
+              <span style={{ width: `${progress.ratio * 100}%` }} />
+            </span>
+          </button>
+          <div className="stack">
+            {accountsEnabled && (
+              <button type="button" className="quiet" onClick={() => openFromMenu(returnRef.current)}>
+                Nézz vissza holnap is!
+              </button>
+            )}
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setTutorialOpen(true);
+                openFromMenu(tutorialRef.current);
+              }}
+            >
+              Hogyan működik?
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <ProgressDialog
+        ref={progressRef}
+        open={progressOpen}
+        onClose={() => setProgressOpen(false)}
+        progress={progress}
+        playerName={account.name ?? ''}
+      />
 
       {accountsEnabled && (
         <dialog ref={openedRef} aria-labelledby="opened-title" onClose={() => setOpened(null)}>
@@ -376,26 +374,7 @@ export default function App() {
         </dialog>
       )}
 
-      {accountsEnabled && <AccountDialog ref={accountRef} account={account} markedCount={markedCount} />}
-
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="confirm-title"
-        onClick={event => event.target === event.currentTarget && event.currentTarget.close()}
-      >
-        <div className="sheet">
-          <h2 id="confirm-title">Újrakeverjük?</h2>
-          <p>Minden pipád törlődik, és a mezők új helyre kerülnek. Utána 15 másodpercig még visszavonhatod.</p>
-          <div className="choices">
-            <button type="button" className="quiet" onClick={() => dialogRef.current?.close()}>
-              Mégse
-            </button>
-            <button type="button" className="primary" onClick={reshuffle}>
-              Újrakeverés
-            </button>
-          </div>
-        </div>
-      </dialog>
+      {accountsEnabled && <ReturnDialog ref={returnRef} account={account} path={progress.path} />}
     </>
   );
 }

@@ -70,22 +70,14 @@ button {
   min-width: 0;
 }
 
-.account {
-  max-width: 112px;
+.menu-button {
+  flex: none;
+  width: 46px;
   height: 46px;
-  padding: 0 14px;
-  overflow: hidden;
+  padding: 11px;
   border-radius: 12px;
   background: var(--cream);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.account.unsaved {
-  background: #f0c9b4;
 }
 
 .bar,
@@ -284,29 +276,6 @@ section h2 {
   stroke-dashoffset: 0;
 }
 
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px 4px 0;
-}
-
-footer p {
-  font-size: 16px;
-  line-height: 1.3;
-}
-
-.ghost {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 99px;
-  background: var(--cranberry-deep);
-  font-weight: 600;
-  font-size: 16px;
-  white-space: nowrap;
-}
-
 .cheer {
   position: fixed;
   inset: 0;
@@ -376,48 +345,8 @@ dialog::backdrop {
   line-height: 1.35;
 }
 
-.field {
-  display: block;
-  margin-bottom: 12px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.field input {
-  display: block;
-  width: 100%;
-  height: 50px;
-  margin-top: 4px;
-  padding: 0 14px;
-  border: 2px solid #d9bf94;
-  border-radius: 12px;
-  background: #fffdf8;
-  color: var(--ink);
-  font: 500 18px var(--text);
-}
-
-.field .pin {
-  letter-spacing: 0.5em;
-}
-
 .sheet :focus-visible {
   outline-color: var(--pine);
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  line-height: 1.25;
-}
-
-.check input {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  accent-color: var(--pine);
 }
 
 .sheet .error {
@@ -450,17 +379,6 @@ button:disabled {
 .primary {
   background: var(--cranberry);
   color: var(--cream);
-}
-
-.choices a {
-  display: grid;
-  place-items: center;
-  min-height: 50px;
-  border-radius: 12px;
-  color: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  text-decoration: none;
 }
 
 .level {
@@ -518,10 +436,6 @@ button:disabled {
   border-radius: 12px;
   font-size: 17px;
   font-weight: 700;
-}
-
-.plain {
-  background: none;
 }
 
 .sheet h3 {
@@ -657,15 +571,6 @@ button:disabled {
   font-size: 17px;
   font-weight: 600;
   box-shadow: 0 6px 20px rgb(35 4 10 / 0.5);
-}
-
-.snackbar button {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--cranberry);
-  color: var(--cream);
-  font-weight: 700;
 }
 
 @media (min-width: 700px) and (min-height: 700px) {
@@ -806,6 +711,91 @@ button:disabled {
   outline: none;
 }
 
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -22px -18px 6px;
+  padding: 14px 10px 8px 18px;
+  background: var(--cream);
+}
+
+.sheet-header h2 {
+  flex: 1;
+}
+
+.icon-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 12px;
+  background: none;
+}
+
+.icon-button:first-child {
+  margin-left: -10px;
+}
+
+.wide {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 12px;
+  background: var(--cranberry);
+  color: var(--cream);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sheet .level {
+  margin: 6px 0 8px;
+  color: var(--cream);
+}
+
+.days {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.days li {
+  display: grid;
+  grid-template-columns: 62px 1fr 66px;
+  align-items: center;
+  gap: 10px;
+}
+
+.days strong {
+  text-align: right;
+}
+
+.day-bar span {
+  display: block;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+  background: var(--pine);
+}
+
 /* Bemutató: a jelenetek maguktól mozognak, nincs bennük teendő. */
 .scene {
   display: grid;
@@ -823,7 +813,7 @@ button:disabled {
 }
 
 .scene .play {
-  animation: demo-mark 3.6s 0.5s infinite both;
+  animation: demo-mark 2.6s 0.5s both;
 }
 
 .scene .win {
@@ -835,7 +825,7 @@ button:disabled {
 }
 
 .scene .play .tick path {
-  animation: demo-tick 3.6s 0.5s infinite both;
+  animation: demo-tick 2.6s 0.5s both;
 }
 
 .scene .second,
