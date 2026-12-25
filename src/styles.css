@@ -163,7 +163,7 @@ main {
   position: relative;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 14px max(10px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+  padding: 14px max(10px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom))
     max(10px, env(safe-area-inset-left));
 }
 
@@ -382,14 +382,17 @@ button:disabled {
 }
 
 .level {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 6px 12px;
-  width: 100%;
-  margin-bottom: 18px;
-  padding: 11px 14px 13px;
-  border-radius: 12px;
+  gap: 7px 12px;
+  padding: 12px max(16px, calc(50% - 530px)) calc(14px + env(safe-area-inset-bottom));
   background: var(--cranberry-deep);
+  box-shadow: 0 -6px 14px rgb(35 4 10 / 0.35);
   text-align: left;
 }
 
@@ -511,14 +514,6 @@ button:disabled {
   background: var(--gold);
 }
 
-.sheet .preview {
-  display: block;
-  width: 100%;
-  max-height: 58dvh;
-  margin: 12px 0;
-  object-fit: contain;
-}
-
 .qr {
   display: block;
   width: min(210px, 60%);
@@ -554,7 +549,7 @@ button:disabled {
 .snackbar {
   position: fixed;
   right: 10px;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: calc(78px + env(safe-area-inset-bottom));
   left: 10px;
   z-index: 3;
   display: flex;
@@ -764,11 +759,6 @@ button:disabled {
   text-decoration: none;
 }
 
-.sheet .level {
-  margin: 6px 0 8px;
-  color: var(--cream);
-}
-
 .days {
   display: grid;
   gap: 8px;
@@ -794,6 +784,148 @@ button:disabled {
   height: 14px;
   border-radius: 0 4px 4px 0;
   background: var(--pine);
+}
+
+.track {
+  display: flex;
+  margin: 0 -18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 18px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.dots button {
+  width: 30px;
+  height: 30px;
+  padding: 10px;
+  background: #d9bf94;
+  background-clip: content-box;
+  border-radius: 50%;
+}
+
+.dots .on {
+  background-color: var(--cranberry);
+}
+
+.sheet .swipe-hint {
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.swipe-hint span {
+  font-size: 26px;
+  animation: nudge 1.2s ease-in-out infinite alternate;
+}
+
+.swipe-hint span:first-child {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes nudge {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(3px);
+  }
+}
+
+.share img {
+  display: block;
+  height: min(58dvh, 620px);
+  margin: 0 auto;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgb(35 4 10 / 0.3);
+}
+
+.share .track {
+  padding: 4px 0 14px;
+}
+
+.sheet .drawing {
+  display: grid;
+  place-items: center;
+  height: min(58dvh, 620px);
+  margin: 0;
+}
+
+.sheet .message {
+  min-height: 23px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Folyamatosan hívogat a megosztásra. */
+.pulse {
+  margin: 0 6px;
+  border-radius: 50%;
+  background: var(--cranberry);
+  color: var(--cream);
+  animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(92 16 32 / 0.55);
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.07);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 13px rgb(92 16 32 / 0);
+    transform: scale(1);
+  }
+}
+
+.saved {
+  position: fixed;
+  right: 0;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 2;
+  text-align: center;
+  pointer-events: none;
+}
+
+.saved span {
+  display: inline-block;
+  padding: 7px 16px 6px;
+  border-radius: 99px;
+  background: var(--pine);
+  color: var(--cream);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgb(35 4 10 / 0.4);
+  animation: demo-appear 0.2s both;
 }
 
 /* Bemutató: a jelenetek maguktól mozognak, nincs bennük teendő. */
@@ -899,28 +1031,6 @@ button:disabled {
   animation: demo-appear 0.3s calc(0.6s + var(--i) * 0.25s) both;
 }
 
-.slide-text {
-  min-height: 168px;
-}
-
-.dots {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.dots span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #d9bf94;
-}
-
-.dots .on {
-  background: var(--cranberry);
-}
-
 @keyframes demo-mark {
   0%,
   10% {
@@ -996,7 +1106,10 @@ button:disabled {
     transition: none;
   }
 
-  .cheer span {
+  .cheer span,
+  .pulse,
+  .saved span,
+  .swipe-hint span {
     animation: none;
   }
 

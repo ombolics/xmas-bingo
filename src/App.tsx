@@ -27,12 +27,12 @@ export default function App() {
   const [related, setRelated] = useState<{ query: string; texts: string[] }>({ query: '', texts: [] });
   const [cheer, setCheer] = useState<{ id: number; text: string; detail?: string } | null>(null);
   const [notice, setNotice] = useState('');
+  const [justSaved, setJustSaved] = useState(false);
   const [opened, setOpened] = useState<OpenedLink | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<ClickSparkHandle>(null);
   const returnRef = useRef<HTMLDialogElement>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
-  const [progressOpen, setProgressOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const progressRef = useRef<HTMLDialogElement>(null);
   const openedRef = useRef<HTMLDialogElement>(null);
@@ -87,6 +87,13 @@ export default function App() {
     const timer = window.setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (!account.uploads) return;
+    setJustSaved(true);
+    const timer = window.setTimeout(() => setJustSaved(false), 2000);
+    return () => clearTimeout(timer);
+  }, [account.uploads]);
 
   // Saját link megnyitása, betöltéskor vagy már nyitott oldalon.
   useEffect(() => {
@@ -283,6 +290,18 @@ export default function App() {
         </ClickSpark>
       </main>
 
+      <button type="button" className="level" onClick={() => progressRef.current?.showModal()}>
+        <span className="level-name">{progress.levelName}</span>
+        <span className="level-more">Eredményem</span>
+        <span className="meter" aria-hidden="true">
+          <span style={{ width: `${progress.ratio * 100}%` }} />
+        </span>
+      </button>
+
+      <p className="saved" role="status">
+        {account.sync === 'offline' ? <span>Nincs kapcsolat, később mentjük</span> : justSaved && <span>✓ Mentve</span>}
+      </p>
+
       {cheer && (
         <div key={cheer.id} className="cheer" role="status">
           <div>
@@ -312,20 +331,6 @@ export default function App() {
       >
         <div className="sheet">
           <SheetHeader id="menu-title" title="Menü" />
-          <button
-            type="button"
-            className="level"
-            onClick={() => {
-              openFromMenu(progressRef.current);
-              setProgressOpen(true);
-            }}
-          >
-            <span className="level-name">{progress.levelName}</span>
-            <span className="level-more">Eredményem</span>
-            <span className="meter" aria-hidden="true">
-              <span style={{ width: `${progress.ratio * 100}%` }} />
-            </span>
-          </button>
           <div className="stack">
             {accountsEnabled && (
               <button type="button" className="quiet" onClick={() => openFromMenu(returnRef.current)}>
@@ -346,13 +351,7 @@ export default function App() {
         </div>
       </dialog>
 
-      <ProgressDialog
-        ref={progressRef}
-        open={progressOpen}
-        onClose={() => setProgressOpen(false)}
-        progress={progress}
-        playerName={account.name ?? ''}
-      />
+      <ProgressDialog ref={progressRef} progress={progress} playerName={account.name ?? ''} />
 
       {accountsEnabled && (
         <dialog ref={openedRef} aria-labelledby="opened-title" onClose={() => setOpened(null)}>

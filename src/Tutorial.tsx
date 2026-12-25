@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import Carousel from './Carousel';
 
 const STORAGE_KEY = 'xmas-bingo:tutorial';
 
@@ -63,7 +64,7 @@ const SLIDES: { title: string; text: string; scene: ReactNode }[] = [
   },
   {
     title: 'Mutasd meg, hol tartasz',
-    text: 'A menüben, az „Eredményem” alatt látod a témáidat és a karácsonyfádat, amin minden pipa meggyújt egy díszt. Képként meg is oszthatod. A mentés magától megy, nézz vissza másnap is!',
+    text: 'Lent, az „Eredményem” sávon mindig eléred a témáidat és a karácsonyfádat, és kártyaként meg is oszthatod őket. A mentés magától megy, nézz vissza másnap is!',
     scene: (
       <svg className="scene-chart" viewBox="0 0 300 110">
         <polygon className="ring" points="75,5 125,55 75,105 25,55" />
@@ -93,31 +94,12 @@ interface Props {
   onFinish: () => void;
 }
 
-/** Nem ugorható át, és a gomb csak az oldal animációja után enged tovább. */
+/** Oldalra húzva lapozható, és csak az utolsó oldalról lehet kilépni. */
 export default function Tutorial({ ref, open, onClose, onFinish }: Props) {
   const [index, setIndex] = useState(0);
-  const [locked, setLocked] = useState(true);
-  const sceneRef = useRef<HTMLDivElement>(null);
-  const slide = SLIDES[index];
   const isLast = index === SLIDES.length - 1;
 
-  useEffect(() => {
-    if (!open) return;
-    let current = true;
-    const unlock = () => current && setLocked(false);
-    // Ha a böngésző felfüggesztené az animációt, akkor se ragadjon be a gomb.
-    const fallback = window.setTimeout(unlock, 5000);
-    const animations = sceneRef.current?.getAnimations?.({ subtree: true }) ?? [];
-    void Promise.allSettled(animations.map(animation => animation.finished)).then(unlock);
-    return () => {
-      current = false;
-      clearTimeout(fallback);
-    };
-  }, [open, index]);
-
-  const advance = (dialog: HTMLDialogElement | null) => {
-    setLocked(true);
-    if (!isLast) return setIndex(index + 1);
+  const finish = (dialog: HTMLDialogElement | null) => {
     try {
       localStorage.setItem(STORAGE_KEY, '1');
     } catch {
@@ -132,36 +114,43 @@ export default function Tutorial({ ref, open, onClose, onFinish }: Props) {
       ref={ref}
       className="tall tutorial"
       tabIndex={-1}
-      aria-labelledby="tutorial-title"
+      aria-label="Hogyan működik?"
       onCancel={event => event.preventDefault()}
       onClose={() => {
         setIndex(0);
-        setLocked(true);
         onClose();
       }}
     >
       {open && (
         <div className="sheet">
-          <div key={index} ref={sceneRef} className="scene" aria-hidden="true">
-            {slide.scene}
-          </div>
-          <div className="slide-text" aria-live="polite">
-            <h2 id="tutorial-title">{slide.title}</h2>
-            <p>{slide.text}</p>
-          </div>
-          <div className="dots" role="img" aria-label={`${index + 1}. oldal a ${SLIDES.length}-ből`}>
-            {SLIDES.map((item, i) => (
-              <span key={item.title} className={i === index ? 'on' : undefined} />
-            ))}
-          </div>
-          <button
-            type="button"
-            className="wide"
-            disabled={locked}
-            onClick={event => advance(event.currentTarget.closest('dialog'))}
-          >
-            {isLast ? 'Kezdjük!' : 'Tovább'}
-          </button>
+          <Carousel
+            label="Bemutató"
+            index={index}
+            onIndex={setIndex}
+            slides={SLIDES.map((slide, i) => ({
+              key: slide.title,
+              label: slide.title,
+              content: (
+                <>
+                  {/* Új kulccsal az animáció elölről indul, amikor az oldal sorra kerül. */}
+                  <div key={i === index ? 'on' : 'off'} className="scene" aria-hidden="true">
+                    {slide.scene}
+                  </div>
+                  <h2>{slide.title}</h2>
+                  <p>{slide.text}</p>
+                </>
+              ),
+            }))}
+          />
+          {isLast ? (
+            <button type="button" className="wide" onClick={event => finish(event.currentTarget.closest('dialog'))}>
+              Kezdjük!
+            </button>
+          ) : (
+            <p className="swipe-hint">
+              <span aria-hidden="true">‹</span> Húzd oldalra <span aria-hidden="true">›</span>
+            </p>
+          )}
         </div>
       )}
     </dialog>
