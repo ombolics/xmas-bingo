@@ -1,0 +1,20 @@
+name = "xmas-bingo-api"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://ombolics.github.io"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xmas-bingo"
+# A közzétételi workflow írja be a valódi azonosítót.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 200, period = 60 }

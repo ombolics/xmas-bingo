@@ -17,6 +17,15 @@ npm run dev
 
 A `main` ágra kerülő módosításokat a GitHub Actions teszi ki GitHub Pagesre. Egyszeri beállítás: Settings → Pages → Source: **GitHub Actions**.
 
+## Mentés és okos kereső (Cloudflare)
+
+A pipák mindig megmaradnak az adott böngészőben. Ha a szerver is be van állítva, név + 4 jegyű kóddal másik telefonon is folytatható a játék, és a kereső jelentés alapján is talál.
+
+- `src/search.ts`: a böngészőben futó kereső (ragozás, elírás, rokon szavak a `src/keywords.ts`-ből).
+- `worker/`: Cloudflare Worker D1 adatbázissal és a Workers AI `bge-m3` modelljével.
+
+Beállítás: a repó Settings → Secrets and variables → Actions oldalán kell egy `CLOUDFLARE_API_TOKEN` és egy `CLOUDFLARE_ACCOUNT_ID`. A tokennek Workers Scripts (Edit), D1 (Edit) és Workers AI (Read) jog kell. A többit a workflow elvégzi. Titkok nélkül az oldal a szerver funkciói nélkül épül meg.
+
 ## Felhasznált komponensek
 
 A `src/react-bits` mappában a [React Bits](https://reactbits.dev) három komponense található (ClickSpark, PixelSnow, ShinyText), a mellékelt licenc szerint.

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CARD_SIZE, completedLines, loadBoard, normalize, saveBoard, shuffleBoard, toCards } from './game';
+import { accountsEnabled, semanticSearch, useAccount } from './account';
+import AccountDialog from './AccountDialog';
+import { CARD_SIZE, completedLines, loadBoard, saveBoard, shuffleBoard, toCards } from './game';
 import ClickSpark, { type ClickSparkHandle } from './react-bits/ClickSpark';
 import PixelSnow from './react-bits/PixelSnow';
 import ShinyText from './react-bits/ShinyText';
+import { searchItems } from './search';
 
 const SPARK_COLORS = ['#f4c55c', '#fff6e3', '#ff8f7d'];
 
@@ -12,21 +15,47 @@ const keepSuffix = (text: string) => text.replace(/-(?=\p{L}{1,3}(?!\p{L}))/gu, 
 export default function App() {
   const [board, setBoard] = useState(loadBoard);
   const [query, setQuery] = useState('');
+  const [related, setRelated] = useState<{ query: string; texts: string[] }>({ query: '', texts: [] });
   const [cheer, setCheer] = useState<{ id: number; text: string } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const sparkRef = useRef<ClickSparkHandle>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const accountRef = useRef<HTMLDialogElement>(null);
   const timers = useRef<number[]>([]);
+  const account = useAccount(board, setBoard);
 
   const cards = toCards(board).map(card => ({ card, lines: completedLines(board, card) }));
   const winning = new Set(cards.flatMap(({ lines }) => lines.flat()));
   const bingoCount = cards.reduce((sum, { lines }) => sum + lines.length, 0);
   const markedCount = board.filter(cell => cell.marked).length;
-  const needle = normalize(query.trim());
-  const hits = board.flatMap((cell, i) => (normalize(cell.text).includes(needle) ? [i] : []));
+  const needle = query.trim();
+  const hits = needle
+    ? searchItems(
+        needle,
+        board.map(cell => cell.text),
+      )
+    : [];
+  // A jelentés szerinti találatok külön blokkba kerülnek, így nem ugrál a lista, amikor megérkeznek.
+  const relatedHits =
+    related.query === needle
+      ? related.texts.map(text => board.findIndex(cell => cell.text === text)).filter(i => i >= 0 && !hits.includes(i))
+      : [];
 
   useEffect(() => saveBoard(board), [board]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    if (needle.length < 3) return;
+    let current = true;
+    const timer = window.setTimeout(async () => {
+      const texts = await semanticSearch(needle);
+      if (current) setRelated({ query: needle, texts });
+    }, 400);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [needle]);
 
   const stopCheering = () => {
     timers.current.forEach(clearTimeout);
@@ -40,16 +69,16 @@ export default function App() {
     navigator.vibrate?.([40, 60, 40, 60, 120]);
     indexes.forEach((index, step) => {
       timers.current.push(
-        window.setTimeout(() => {
-          const root = boardRef.current;
-          const cell = root?.querySelector(`[data-index="${index}"]`)?.getBoundingClientRect();
-          if (!root || !cell) return;
-          const origin = root.getBoundingClientRect();
-          sparkRef.current?.spark(
-            cell.left - origin.left + cell.width / 2,
-            cell.top - origin.top + cell.height / 2,
-          );
-        }, 120 + step * 110),
+        window.setTimeout(
+          () => {
+            const root = boardRef.current;
+            const cell = root?.querySelector(`[data-index="${index}"]`)?.getBoundingClientRect();
+            if (!root || !cell) return;
+            const origin = root.getBoundingClientRect();
+            sparkRef.current?.spark(cell.left - origin.left + cell.width / 2, cell.top - origin.top + cell.height / 2);
+          },
+          120 + step * 110,
+        ),
       );
     });
     timers.current.push(window.setTimeout(() => setCheer(null), 2200));
@@ -58,6 +87,7 @@ export default function App() {
   const toggle = (index: number) => {
     const next = board.map((cell, i) => (i === index ? { ...cell, marked: !cell.marked } : cell));
     setBoard(next);
+    account.recordMark(next[index].text, next[index].marked);
     if (!next[index].marked) return;
     const card = toCards(next).find(indexes => indexes.includes(index))!;
     const fresh = completedLines(next, card).filter(line => line.includes(index));
@@ -71,6 +101,7 @@ export default function App() {
     dialogRef.current?.close();
     stopCheering();
     setBoard(shuffleBoard());
+    account.recordShuffle();
     window.scrollTo({ top: 0 });
   };
 
@@ -117,25 +148,37 @@ export default function App() {
             </span>
           </p>
         </div>
-        <div className="search">
-          <input
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            aria-label="Keresés a mezők között"
-            placeholder="Mi történt? Keress rá!"
-            value={query}
-            onChange={event => {
-              setQuery(event.target.value);
-              window.scrollTo({ top: 0 });
-            }}
-            onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()}
-          />
-          {query && (
-            <button type="button" aria-label="Keresés törlése" onClick={() => setQuery('')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+        <div className="tools">
+          <div className="search">
+            <input
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label="Keresés a mezők között"
+              placeholder="Mi történt? Keress rá!"
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value);
+                window.scrollTo({ top: 0 });
+              }}
+              onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()}
+            />
+            {query && (
+              <button type="button" aria-label="Keresés törlése" onClick={() => setQuery('')}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {accountsEnabled && (
+            <button
+              type="button"
+              className={account.sync === 'offline' && account.name ? 'account unsaved' : 'account'}
+              aria-label={account.name ? `Játékos: ${account.name}` : undefined}
+              onClick={() => accountRef.current?.showModal()}
+            >
+              {account.name ?? 'Belépés'}
             </button>
           )}
         </div>
@@ -154,15 +197,26 @@ export default function App() {
         >
           <div ref={boardRef}>
             {needle ? (
-              hits.length ? (
-                <div className="grid">{hits.map(renderCell)}</div>
-              ) : (
-                <p className="empty">Ilyen mező nincs. Próbáld egy rövidebb szóval!</p>
-              )
+              <>
+                {hits.length > 0 && <div className="grid">{hits.map(renderCell)}</div>}
+                {relatedHits.length > 0 && (
+                  <section className="related" aria-labelledby="related">
+                    <h2 id="related">Hasonló mezők</h2>
+                    <div className="grid">{relatedHits.map(renderCell)}</div>
+                  </section>
+                )}
+                {!hits.length && !relatedHits.length && (
+                  <p className="empty">Ilyen mezőt nem találtam. Próbáld más szóval!</p>
+                )}
+              </>
             ) : (
               <div className="cards">
                 {cards.map(({ card, lines }, n) => (
-                  <section key={n} className={card.length === CARD_SIZE ? undefined : 'bonus'} aria-labelledby={`card-${n}`}>
+                  <section
+                    key={n}
+                    className={card.length === CARD_SIZE ? undefined : 'bonus'}
+                    aria-labelledby={`card-${n}`}
+                  >
                     <h2 id={`card-${n}`}>
                       {card.length === CARD_SIZE ? `${n + 1}. kártya` : 'Ráadás'}
                       {lines.length > 0 && <span>{lines.length} bingó</span>}
@@ -194,6 +248,8 @@ export default function App() {
           <span>{cheer.text}</span>
         </div>
       )}
+
+      {accountsEnabled && <AccountDialog ref={accountRef} account={account} markedCount={markedCount} />}
 
       <dialog
         ref={dialogRef}
