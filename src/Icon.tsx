@@ -4,6 +4,7 @@ const PATHS = {
   share:
     'M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4M8.500 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21.500 5a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21.500 19a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
   back: 'M14.500 5l-7 7l7 7',
+  next: 'M9.5 5l7 7l-7 7',
 };
 
 export default function Icon({ name }: { name: keyof typeof PATHS }) {

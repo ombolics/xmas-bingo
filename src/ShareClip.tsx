@@ -22,15 +22,16 @@ export default function ShareClip() {
             fill={i === 1 || i === 5 ? '#14513d' : '#fff6e3'}
           />
         ))}
-        <path d="M97 138h106v16a11 11 0 0 1-11 11h-84a11 11 0 0 1-11-11z" fill="#430914" />
-        <text x="104" y="149" fontSize="7" fill="#fff6e3">
-          Bejgliszedő
-        </text>
-        <text x="196" y="149" fontSize="7" fill="#f4c55c" textAnchor="end">
+        <path d="M97 132h106v22a11 11 0 0 1-11 11h-84a11 11 0 0 1-11-11z" fill="#5c1020" />
+        <rect x="102" y="138" width="96" height="22" rx="8" fill="#f4c55c" />
+        <circle cx="113" cy="149" r="6.5" fill="none" stroke="#3a1219" strokeWidth="1.500" />
+        <text x="124" y="148" fontSize="7" fill="#3a1219">
           Eredményem
         </text>
-        <rect x="104" y="154" width="92" height="3" rx="1.5" fill="#fff6e3" opacity="0.25" />
-        <rect x="104" y="154" width="40" height="3" rx="1.5" fill="#f4c55c" />
+        <text x="124" y="156" fontSize="5" fill="#3a1219">
+          Bejgliszedő
+        </text>
+        <path d="M188 145l4 4-4 4" fill="none" stroke="#3a1219" strokeWidth="1.500" strokeLinecap="round" />
         <circle className="tap" cx="178" cy="148" r="9" />
       </g>
       <g className="shot shot-2">

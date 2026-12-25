@@ -39,4 +39,4 @@ Beállítás: a repó Settings → Secrets and variables → Actions oldalán ke
 
 ## Felhasznált komponensek
 
-A `src/react-bits` mappában a [React Bits](https://reactbits.dev) három komponense található (ClickSpark, PixelSnow, ShinyText), a mellékelt licenc szerint.
+A `src/react-bits` mappában a [React Bits](https://reactbits.dev) négy komponense található (ClickSpark, PixelSnow, ShinyText, StarBorder), a mellékelt licenc szerint.
